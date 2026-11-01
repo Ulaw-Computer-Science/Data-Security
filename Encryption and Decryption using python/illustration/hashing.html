@@ -1,0 +1,604 @@
+<title>Hash Functions</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Montserrat:wght@400;500;600;700;800&display=swap">
+<style>
+:root{
+  --bg:#F4F7FB; --surface:#FFFFFF; --ink:#16202E; --muted:#5A6A7E; --line:#D9E1EB;
+  --teal:#0083A9; --teal-soft:#DDF0F6;
+  --purple:#93278F; --purple-soft:#F4E3F3;
+  --coral:#E0436B; --coral-soft:#FCE4EA;
+  --amber:#D98A00; --amber-soft:#FDF0D3;
+  --green:#1E8E4E; --green-soft:#DDF3E5;
+  --red:#C62828; --red-soft:#FBE0E0;
+  --glow:rgba(147,39,143,.28);
+  --font:"Montserrat",system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;
+  --stack:clamp(8px, 2.2vh, 24px);
+  --cols:64;
+  --cw:min(calc((100vw - 300px) / 64), 2.9vh, 22px);
+  --docw:clamp(52px, min(6.4vw, 10.5vh), 92px);
+}
+@media (prefers-color-scheme: dark){:root:not([data-theme="light"]){
+  --bg:#0F1621; --surface:#172231; --ink:#EAF0F7; --muted:#9AAABD; --line:#2A394C;
+  --teal:#3FC1DD; --teal-soft:#123444;
+  --purple:#D66BD2; --purple-soft:#3A1D3C;
+  --coral:#FF7093; --coral-soft:#43202B;
+  --amber:#FFB938; --amber-soft:#40311A;
+  --green:#4CD38A; --green-soft:#15372A;
+  --red:#FF6B6B; --red-soft:#47201F;
+  --glow:rgba(214,107,210,.35); color-scheme:dark;
+}}
+:root[data-theme="dark"]{
+  --bg:#0F1621; --surface:#172231; --ink:#EAF0F7; --muted:#9AAABD; --line:#2A394C;
+  --teal:#3FC1DD; --teal-soft:#123444;
+  --purple:#D66BD2; --purple-soft:#3A1D3C;
+  --coral:#FF7093; --coral-soft:#43202B;
+  --amber:#FFB938; --amber-soft:#40311A;
+  --green:#4CD38A; --green-soft:#15372A;
+  --red:#FF6B6B; --red-soft:#47201F;
+  --glow:rgba(214,107,210,.35); color-scheme:dark;
+}
+@media (max-width:1100px){ :root{ --cols:32; --cw:min(calc((100vw - 280px) / 32), 2.9vh, 22px) } }
+@media (max-width:760px){ :root{ --cw:min(calc((100vw - 64px) / 32), 3vh, 18px); --docw:clamp(44px, min(13vw, 9vh), 64px) } }
+html,body{height:100%}
+body{
+  background:var(--bg); color:var(--ink); font-family:var(--font); font-size:16px;
+  display:flex; flex-direction:column; user-select:none; overflow:hidden;
+  padding-left:max(16px, env(safe-area-inset-left, 0px));
+  padding-right:max(16px, env(safe-area-inset-right, 0px));
+}
+*{box-sizing:border-box}
+.instant, .instant *{transition:none !important; animation-duration:0s !important; animation-delay:0s !important}
+
+header{display:flex; align-items:center; justify-content:space-between; gap:8px 16px; padding-block:clamp(8px,2vh,18px) 4px; flex-wrap:wrap}
+.eyebrow{font-size:clamp(10px,1.4vh,12px); font-weight:700; letter-spacing:.14em; text-transform:uppercase; color:var(--teal)}
+h1{margin:2px 0 0; font-size:clamp(20px, min(3vw, 4.6vh), 36px); font-weight:800; letter-spacing:-.01em}
+h1 span{color:var(--purple)}
+.legend{display:flex; gap:6px 14px; flex-wrap:wrap; font-size:13px; font-weight:600; color:var(--muted)}
+.legend i{display:inline-block; width:12px; height:12px; border-radius:3px; margin-right:6px; vertical-align:-1px}
+
+main{flex:1; min-height:0; display:flex; flex-direction:column; align-items:center; justify-content:safe center; gap:var(--stack); padding-block:8px; cursor:pointer; overflow-y:auto; overflow-x:hidden}
+
+.intro{max-width:720px; text-align:center}
+.intro p{font-size:clamp(17px, min(2vw, 3.4vh), 24px); line-height:1.5; color:var(--muted); margin:0; text-wrap:balance}
+.intro strong{color:var(--ink)}
+.intro .hint{margin-top:18px; font-size:14px; font-weight:600; color:var(--purple); letter-spacing:.04em}
+.s-gone .intro{display:none}
+
+.tag{font-size:clamp(10px,1.5vh,12px); font-weight:700; letter-spacing:.14em; text-transform:uppercase; padding:4px 12px; border-radius:999px; white-space:nowrap}
+.tag.plain{background:var(--teal-soft); color:var(--teal)}
+.tag.cipher{background:var(--coral-soft); color:var(--coral)}
+.tag.key{background:var(--purple-soft); color:var(--purple)}
+.tag.warn{background:var(--amber-soft); color:var(--amber)}
+
+@keyframes drop{from{opacity:0; transform:translateY(-18px)}to{opacity:1; transform:none}}
+@keyframes pop{0%{transform:scale(.4); opacity:0}100%{transform:none; opacity:1}}
+@keyframes rise{from{opacity:0; transform:translateY(20px)}to{opacity:1; transform:none}}
+@keyframes spin{to{transform:rotate(360deg)}}
+@keyframes churn{0%{transform:scale(1)}50%{transform:scale(1.05) rotate(-1deg)}100%{transform:scale(1) rotate(1deg)}}
+@keyframes draw{from{stroke-dashoffset:var(--len,400)}to{stroke-dashoffset:0}}
+@keyframes grow{from{transform:scaleX(0)}to{transform:none}}
+
+.scene{display:none; width:100%; flex-direction:column; align-items:center; gap:var(--stack)}
+.scene.on{display:flex; animation:rise .6s both}
+
+/* Pipeline */
+.pipe{display:flex; align-items:center; justify-content:center; gap:clamp(6px,1.4vw,22px); width:100%; max-width:1100px}
+.node{display:flex; flex-direction:column; align-items:center; gap:clamp(4px,1vh,8px); min-width:0}
+.docicon{width:var(--docw); height:calc(var(--docw) * 1.2); color:var(--teal)}
+.chip{font-weight:700; font-size:clamp(14px, min(1.8vw, 2.8vh), 22px); color:var(--teal); background:var(--teal-soft); border-radius:10px; padding:4px 12px; max-width:min(26vw, 260px); white-space:nowrap; overflow:hidden; text-overflow:ellipsis}
+.chip mark{background:var(--amber-soft); color:var(--amber); border-radius:4px; padding:0 2px; box-shadow:0 0 0 2px var(--amber)}
+.sub{font-size:clamp(11px,1.6vh,13px); font-weight:600; color:var(--muted)}
+.innode{opacity:0}
+.show-in .innode{opacity:1; animation:drop .6s cubic-bezier(.3,1.4,.5,1) both}
+.innode.swap{animation:pop .6s cubic-bezier(.3,1.6,.5,1) both}
+.arr{width:clamp(18px, 5vw, 80px); height:16px; color:var(--muted); flex:none}
+.hbox{width:clamp(110px, min(15vw, 24vh), 210px); height:calc(var(--docw) * 1.35); border-radius:16px; border:3px solid var(--amber); background:var(--amber-soft); color:var(--amber); display:flex; flex-direction:column; align-items:center; justify-content:center; gap:2px; text-align:center}
+.hbox b{font-size:clamp(13px, min(1.5vw, 2.4vh), 18px); font-weight:800}
+.hbox small{font-size:clamp(10px,1.5vh,12px); font-weight:700; letter-spacing:.1em; text-transform:uppercase; opacity:.8}
+.gear{width:calc(var(--docw) * .42); height:calc(var(--docw) * .42)}
+.hbox.churn{animation:churn .35s ease-in-out infinite alternate; box-shadow:0 0 0 6px var(--amber-soft)}
+.hbox.churn .gear{animation:spin .9s linear infinite}
+.outchip{font-weight:800; font-size:clamp(12px, min(1.5vw, 2.4vh), 18px); color:var(--coral); background:var(--coral-soft); border:2px solid var(--coral); border-radius:10px; padding:6px 12px; min-width:clamp(90px,12vw,170px); text-align:center; font-variant-numeric:tabular-nums; letter-spacing:.04em}
+.outchip.empty{background:transparent; border-style:dashed; border-color:var(--line); color:var(--muted)}
+.outchip.pop{animation:pop .45s cubic-bezier(.3,1.6,.5,1)}
+
+/* One-way */
+.oneway{display:none; flex-direction:column; align-items:center; gap:6px; width:min(100%, 760px)}
+.oneway.on{display:flex}
+.oneway svg{width:100%; height:clamp(46px,9vh,72px); overflow:visible}
+.oneway .back{stroke:var(--muted); stroke-width:3; stroke-dasharray:8 7; fill:none}
+.oneway .head{fill:var(--muted)}
+.oneway .barrier{animation:pop .5s .9s cubic-bezier(.3,1.6,.5,1) both; transform-box:fill-box; transform-origin:center}
+.oneway .line{animation:grow 1s cubic-bezier(.55,0,.25,1) both; transform-box:fill-box; transform-origin:right center}
+.oneway p{margin:0; font-weight:700; color:var(--red); font-size:clamp(14px, min(1.7vw, 2.6vh), 20px); text-align:center}
+
+/* Digests */
+.digests{display:none; flex-direction:column; gap:clamp(4px,1vh,10px); align-items:center; max-width:100%}
+.digests.on{display:flex}
+.drow{display:grid; grid-template-columns:108px auto 128px; align-items:center; gap:10px}
+.drow[hidden]{display:none}
+.dlab{font-weight:700; color:var(--teal); font-size:clamp(12px,1.8vh,15px); text-align:right; white-space:nowrap; overflow:hidden; text-overflow:ellipsis}
+.dlab mark{background:none; color:var(--amber)}
+.hexg{display:grid; grid-template-columns:repeat(var(--cols), var(--cw)); row-gap:2px}
+.hx{width:var(--cw); height:calc(var(--cw) * 1.25); display:grid; place-items:center; font-weight:700; font-size:calc(var(--cw) * .74); color:var(--coral); border-radius:3px; font-variant-numeric:tabular-nums; transition:background .25s, color .25s}
+.hx.in{animation:pop .2s ease-out both}
+.hx.diff{background:var(--coral-soft); box-shadow:inset 0 -2px 0 var(--coral)}
+.hexg.dim .hx:not(.diff){color:var(--muted); opacity:.55}
+.dlen{font-size:clamp(11px,1.6vh,13px); font-weight:600; color:var(--muted); visibility:hidden; white-space:nowrap}
+.dlen b{color:var(--ink)}
+.show-len .dlen{visibility:visible; animation:pop .45s cubic-bezier(.3,1.6,.5,1) both}
+.ruler{position:relative; height:clamp(20px,3.4vh,28px); width:calc(var(--cols) * var(--cw)); border-top:2px solid var(--purple); margin-top:10px}
+.ruler::before,.ruler::after{content:""; position:absolute; top:-8px; width:2px; height:14px; background:var(--purple)}
+.ruler::before{left:0} .ruler::after{right:0}
+.ruler span{position:absolute; left:50%; top:-12px; transform:translateX(-50%); background:var(--bg); color:var(--purple); font-weight:800; font-size:clamp(11px,1.7vh,14px); padding:0 10px; white-space:nowrap}
+.ruler.pop{animation:rise .5s both}
+.cap{min-height:1.4em; font-size:clamp(13px, min(1.6vw, 2.4vh), 18px); color:var(--muted); text-align:center; max-width:820px; line-height:1.45; margin:0}
+.cap b{color:var(--purple)}
+.cap .big{color:var(--coral); font-size:1.35em}
+
+.uniq{display:none; align-items:center; gap:16px; max-width:820px; background:var(--surface); border:2px solid var(--purple); border-radius:16px; padding:clamp(10px,1.8vh,16px) 20px}
+.uniq.on{display:flex; animation:rise .6s both}
+.uniq svg{width:clamp(36px,6vh,52px); height:clamp(36px,6vh,52px); flex:none; color:var(--purple)}
+.uniq p{margin:0; font-size:clamp(14px, min(1.7vw, 2.6vh), 19px); line-height:1.45}
+.uniq small{display:block; margin-top:4px; color:var(--muted); font-size:.82em}
+
+/* Algorithms */
+.algos{display:flex; flex-direction:column; gap:clamp(10px,2.6vh,26px); width:min(100%, 1000px)}
+.algo{display:grid; grid-template-columns:clamp(110px,14vw,170px) 1fr; gap:6px 18px; align-items:center; opacity:0}
+.scene.on .algo{animation:rise .6s both; animation-delay:calc(.2s + var(--i) * .5s)}
+.aname{display:flex; flex-direction:column; gap:2px}
+.aname b{font-size:clamp(17px, min(2.2vw, 3.4vh), 26px); font-weight:800}
+.aname span{font-size:clamp(11px,1.6vh,13px); font-weight:600; color:var(--muted)}
+.abody{display:flex; flex-direction:column; gap:6px; min-width:0}
+.abar{position:relative; height:clamp(14px,2.6vh,22px); border-radius:6px; background:var(--line)}
+.afill{position:absolute; inset:0 auto 0 0; border-radius:6px; transform-origin:left; width:calc(var(--bits) / 512 * 100%)}
+.scene.on .afill{animation:grow 1s cubic-bezier(.55,0,.25,1) both; animation-delay:calc(.5s + var(--i) * .5s)}
+.afill.ext{background:var(--green-soft) !important; width:100%}
+.atick{position:absolute; top:100%; font-size:10px; font-weight:700; color:var(--muted); transform:translateX(-50%); margin-top:2px}
+.atick.on{color:var(--green)}
+.ameta{display:flex; flex-wrap:wrap; align-items:center; gap:6px 12px}
+.badge{display:inline-flex; align-items:center; gap:6px; font-size:clamp(10px,1.5vh,12px); font-weight:800; letter-spacing:.06em; text-transform:uppercase; padding:4px 10px; border-radius:999px}
+.badge svg{width:14px; height:14px}
+.badge.red{background:var(--red-soft); color:var(--red)}
+.badge.amber{background:var(--amber-soft); color:var(--amber)}
+.badge.green{background:var(--green-soft); color:var(--green)}
+.ahex{font-weight:700; font-size:clamp(11px, min(1.25vw, 2vh), 15px); letter-spacing:.06em; color:var(--coral); overflow-wrap:anywhere; font-variant-numeric:tabular-nums}
+.ahex em{font-style:normal; color:var(--muted); font-weight:600; letter-spacing:0; margin-right:6px}
+.algo.md5 .afill{background:var(--red)} .algo.sha1 .afill{background:var(--amber)} .algo.sha2 .afill{background:var(--green)}
+.algo.sha2 .abar{margin-bottom:14px}
+
+/* Applications */
+.apps{display:grid; grid-template-columns:repeat(4, minmax(0,1fr)); gap:clamp(10px,1.6vw,22px); width:min(100%, 1200px)}
+.app{background:var(--surface); border:2px solid var(--line); border-radius:16px; padding:clamp(8px,1.6vh,16px); display:flex; flex-direction:column; gap:6px; visibility:hidden; transition:border-color .3s, box-shadow .3s}
+.app.shown{visibility:visible; animation:rise .6s both}
+.app.cur{border-color:var(--purple); box-shadow:0 0 0 5px var(--glow)}
+.app svg{width:100%; height:clamp(90px, 26vh, 220px)}
+.app h3{margin:0; font-size:clamp(14px, min(1.5vw, 2.6vh), 18px); font-weight:800}
+.app p{margin:0; font-size:clamp(12px, min(1.1vw, 2vh), 14px); line-height:1.4; color:var(--muted)}
+.app p b{color:var(--ink)}
+.va{opacity:0; transform-box:fill-box; transform-origin:center}
+.app.play .va{animation:pop .6s cubic-bezier(.3,1.5,.5,1) both}
+.app.play .va.d1{animation-delay:.3s} .app.play .va.d2{animation-delay:1s} .app.play .va.d3{animation-delay:1.7s} .app.play .va.d4{animation-delay:2.4s} .app.play .va.d5{animation-delay:3.1s}
+.app.play .vl{animation:draw .8s ease-in-out both; stroke-dasharray:var(--len,400)}
+.vt{font-family:var(--font); font-weight:700}
+
+.flyer{position:fixed; z-index:50; display:grid; place-items:center; pointer-events:none; transition:left 1.5s cubic-bezier(.55,0,.25,1), top 1.5s cubic-bezier(.55,0,.25,1), transform 1.5s cubic-bezier(.55,0,.25,1), opacity 1.5s ease-in, box-shadow .3s}
+.flyer.chipf{font-weight:700; color:var(--teal); background:var(--teal-soft); border:2px solid var(--teal); border-radius:10px; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; padding:0 10px}
+.flyer.lift{box-shadow:0 10px 28px var(--glow)}
+
+footer{display:flex; align-items:center; gap:10px 18px; padding-block:clamp(8px,1.6vh,14px) clamp(10px,2vh,18px); border-top:1px solid var(--line); flex-wrap:wrap}
+.narr{flex:1 1 320px; min-width:0; font-size:clamp(14px, min(1.6vw, 2.6vh), 19px); line-height:1.45; font-weight:500}
+.narr b{color:var(--purple)}
+.nav{display:flex; align-items:center; gap:12px; flex-wrap:wrap}
+.dots{display:flex; gap:5px; flex-wrap:wrap}
+.dot{width:8px; height:8px; border-radius:50%; background:var(--line); transition:background .3s, transform .3s}
+.dot.done{background:var(--teal)}
+.dot.cur{background:var(--purple); transform:scale(1.35)}
+button{font-family:var(--font); font-weight:700; font-size:14px; border-radius:10px; border:2px solid var(--line); background:var(--surface); color:var(--ink); padding:8px 14px; cursor:pointer}
+button.primary{background:var(--purple); border-color:var(--purple); color:#fff}
+button:focus-visible{outline:3px solid var(--teal); outline-offset:2px}
+button:disabled{opacity:.4; cursor:default}
+.keys{font-size:12px; color:var(--muted); font-weight:500}
+
+@media (max-width:1000px){ .apps{grid-template-columns:repeat(2, minmax(0,1fr))} .app svg{height:clamp(70px, 14vh, 160px)} }
+@media (max-width:760px){
+  .keys{display:none}
+  .legend{font-size:12px}
+  .nav{width:100%; justify-content:space-between}
+  .dots{flex:1}
+  .drow{grid-template-columns:1fr; gap:2px; justify-items:center}
+  .dlab{text-align:center; max-width:90vw}
+  .chip{max-width:30vw; font-size:13px; padding:3px 8px}
+  .outchip{min-width:0; font-size:11px; padding:5px 6px}
+  .hbox{width:clamp(84px, 25vw, 120px)}
+  .arr{width:12px}
+  .pipe{gap:4px}
+  .pipe .tag{font-size:9px; padding:3px 7px; letter-spacing:.08em}
+  .chip{max-width:26vw}
+  .outchip{max-width:30vw}
+  .s8 .digests, .s8 .cap{display:none}
+  .algo{grid-template-columns:1fr}
+  .app p{display:none}
+}
+@media (max-height:620px){ .legend{display:none} .eyebrow{display:none} }
+@media (prefers-reduced-motion:reduce){ *{transition-duration:.01s !important; animation-duration:.01s !important; animation-delay:0s !important} }
+</style>
+
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <defs>
+    <symbol id="i-doc" viewBox="0 0 40 48"><path d="M7 2h19l11 11v31a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2z" fill="var(--surface)" stroke="currentColor" stroke-width="2.5" stroke-linejoin="round"/><path d="M26 2v11h11M11 22h18M11 29h18M11 36h12" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"/></symbol>
+    <symbol id="i-gear" viewBox="0 0 40 40"><circle cx="20" cy="20" r="14" fill="none" stroke="currentColor" stroke-width="6" stroke-dasharray="5.5 5.5"/><circle cx="20" cy="20" r="11" fill="currentColor"/><circle cx="20" cy="20" r="4.5" fill="var(--amber-soft)"/></symbol>
+    <symbol id="i-lock" viewBox="0 0 40 44"><path d="M11 20v-7a9 9 0 0 1 18 0v7" fill="none" stroke="currentColor" stroke-width="4"/><rect x="5" y="19" width="30" height="23" rx="4" fill="currentColor"/><circle cx="20" cy="29" r="3.2" fill="var(--surface)"/><path d="M20 30v6" stroke="var(--surface)" stroke-width="3" stroke-linecap="round"/></symbol>
+    <symbol id="i-check" viewBox="0 0 40 40"><circle cx="20" cy="20" r="18" fill="var(--green)"/><path d="M11 21l6 6 12-13" fill="none" stroke="#fff" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+    <symbol id="i-cross" viewBox="0 0 40 40"><circle cx="20" cy="20" r="18" fill="var(--red)"/><path d="M13 13l14 14M27 13L13 27" stroke="#fff" stroke-width="4" stroke-linecap="round"/></symbol>
+    <symbol id="i-key" viewBox="0 0 44 24"><circle cx="11" cy="12" r="7.5" fill="none" stroke="currentColor" stroke-width="4"/><path d="M18 12h23M34 12v7M40 12v5" fill="none" stroke="currentColor" stroke-width="4" stroke-linecap="round"/></symbol>
+    <symbol id="i-db" viewBox="0 0 40 48"><ellipse cx="20" cy="8" rx="16" ry="6" fill="var(--surface)" stroke="currentColor" stroke-width="2.5"/><path d="M4 8v32c0 3.3 7.2 6 16 6s16-2.7 16-6V8" fill="var(--surface)" stroke="currentColor" stroke-width="2.5"/><path d="M4 19c0 3.3 7.2 6 16 6s16-2.7 16-6M4 30c0 3.3 7.2 6 16 6s16-2.7 16-6" fill="none" stroke="currentColor" stroke-width="2.5"/></symbol>
+    <symbol id="i-cloud-dl" viewBox="0 0 56 44"><path d="M15 34h-2a10 10 0 0 1-1-20 14 14 0 0 1 27-3 10 10 0 0 1 5 20 7 7 0 0 1-2 .5h-1" fill="var(--surface)" stroke="currentColor" stroke-width="2.5" stroke-linejoin="round"/><path d="M28 20v20M21 33l7 7 7-7" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+    <symbol id="i-seal" viewBox="0 0 40 40"><path d="M20 2l4 4 5.5-1 1.5 5.5 5 2.5-2 5 2 5-5 2.5-1.5 5.5-5.5-1-4 4-4-4-5.5 1-1.5-5.5-5-2.5 2-5-2-5 5-2.5L10.5 5 16 6z" fill="currentColor"/><path d="M13 20l5 5 9-10" fill="none" stroke="var(--surface)" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+    <marker id="ah" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="5" markerHeight="5" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="var(--muted)"/></marker>
+  </defs>
+</svg>
+
+<header>
+  <div>
+    <div class="eyebrow">Data Security · WS3 Encryption</div>
+    <h1>Hash <span>Functions</span></h1>
+  </div>
+  <div class="legend" aria-label="Colour key">
+    <span><i style="background:var(--teal)"></i>Input data</span>
+    <span><i style="background:var(--amber)"></i>Hash function</span>
+    <span><i style="background:var(--coral)"></i>Hash value</span>
+    <span><i style="background:var(--green)"></i>Match / secure</span>
+    <span><i style="background:var(--red)"></i>Broken / impossible</span>
+  </div>
+</header>
+
+<main id="stage" aria-live="polite">
+  <div class="intro">
+    <p>A <strong>hash function</strong> turns any input into a short, fixed-length <strong>hash value</strong>. It is a one-way mathematical function: easy to compute, but infeasible to reverse.</p>
+    <div class="hint">Click anywhere or press → to begin</div>
+  </div>
+
+  <section class="scene" id="sA">
+    <div class="pipe">
+      <div class="node innode" id="inNode">
+        <span class="tag plain">Input</span>
+        <svg class="docicon" id="inDoc"><use href="#i-doc"/></svg>
+        <div class="chip" id="inChip">hello</div>
+        <div class="sub" id="inLen">5 characters</div>
+      </div>
+      <svg class="arr" viewBox="0 0 80 16" preserveAspectRatio="none"><path d="M2 8H70" stroke="currentColor" stroke-width="3" marker-end="url(#ah)"/></svg>
+      <div class="node">
+        <span class="tag warn">Hash function</span>
+        <div class="hbox" id="hbox"><svg class="gear"><use href="#i-gear"/></svg><b>Hash Function</b><small>SHA-256</small></div>
+      </div>
+      <svg class="arr" viewBox="0 0 80 16" preserveAspectRatio="none"><path d="M2 8H70" stroke="currentColor" stroke-width="3" marker-end="url(#ah)"/></svg>
+      <div class="node">
+        <span class="tag cipher">Hash value</span>
+        <div class="outchip empty" id="outChip">waiting</div>
+        <div class="sub" id="outLen">&nbsp;</div>
+      </div>
+    </div>
+
+    <div class="oneway" id="oneway">
+      <svg viewBox="0 0 760 70" preserveAspectRatio="xMidYMid meet">
+        <g class="line"><path class="back" d="M740 35H40"/><path class="head" d="M22 35l20-12v24z"/></g>
+        <g class="barrier">
+          <circle cx="380" cy="35" r="33" fill="var(--red-soft)" stroke="var(--red)" stroke-width="3"/>
+          <path d="M362 17l36 36M398 17l-36 36" stroke="var(--red)" stroke-width="7" stroke-linecap="round"/>
+          <use href="#i-lock" x="424" y="12" width="40" height="44" style="color:var(--red)"/>
+        </g>
+      </svg>
+      <p>Computationally infeasible to get the input from the output</p>
+    </div>
+
+    <div class="digests" id="digests">
+      <div class="drow" id="rulerRow"><span></span><div class="ruler" id="ruler"><span>256 bits = 64 hex characters</span></div><span></span></div>
+    </div>
+    <p class="cap" id="cap"></p>
+
+    <div class="uniq" id="uniq">
+      <svg viewBox="0 0 40 40"><circle cx="20" cy="20" r="17" fill="none" stroke="currentColor" stroke-width="3"/><path d="M13 20h14M20 13v14" stroke="currentColor" stroke-width="3" stroke-linecap="round" transform="rotate(45 20 20)"/><circle cx="20" cy="20" r="6" fill="currentColor"/></svg>
+      <p><b>Every input should give a different hash.</b> Collisions must exist in theory, but finding one should be infeasible.
+        <small>Inputs are unlimited, but SHA-256 has only 2<sup>256</sup> ≈ 1.2 × 10<sup>77</sup> possible outputs. Finding two inputs with the same hash would take an impossible amount of work.</small></p>
+    </div>
+  </section>
+
+  <section class="scene" id="sB">
+    <div class="algos" id="algos"></div>
+  </section>
+
+  <section class="scene" id="sC">
+    <div class="apps">
+      <div class="app" id="app0">
+        <svg viewBox="0 0 240 150">
+          <use class="va d1" href="#i-doc" x="38" y="8" width="44" height="54" style="color:var(--teal)"/>
+          <use class="va d1" href="#i-doc" x="158" y="8" width="44" height="54" style="color:var(--teal)"/>
+          <text class="vt va d1" x="60" y="78" text-anchor="middle" font-size="11" fill="var(--muted)">report.pdf</text>
+          <text class="vt va d1" x="180" y="78" text-anchor="middle" font-size="11" fill="var(--muted)">copy.pdf</text>
+          <g class="va d2"><rect x="8" y="90" width="104" height="26" rx="8" fill="var(--coral-soft)" stroke="var(--coral)" stroke-width="2"/><text class="vt" x="60" y="108" text-anchor="middle" font-size="12" fill="var(--coral)">ef587a74…52b3</text></g>
+          <g class="va d3"><rect x="128" y="90" width="104" height="26" rx="8" fill="var(--coral-soft)" stroke="var(--coral)" stroke-width="2"/><text class="vt" x="180" y="108" text-anchor="middle" font-size="12" fill="var(--coral)">ef587a74…52b3</text></g>
+          <text class="vt va d4" x="120" y="109" text-anchor="middle" font-size="18" fill="var(--green)">=</text>
+          <use class="va d4" href="#i-check" x="104" y="20" width="32" height="32"/>
+          <text class="vt va d5" x="120" y="140" text-anchor="middle" font-size="12" fill="var(--green)">Same hash, same file</text>
+        </svg>
+        <h3>Comparing files</h3>
+        <p>Compare two short hashes instead of every byte. Equal hashes mean the files are <b>identical</b>.</p>
+      </div>
+      <div class="app" id="app1">
+        <svg viewBox="0 0 240 150">
+          <g class="va d1"><rect x="4" y="26" width="76" height="28" rx="7" fill="var(--teal-soft)" stroke="var(--teal)" stroke-width="2"/><text class="vt" x="42" y="45" text-anchor="middle" font-size="12" fill="var(--teal)">P@ssw0rd</text></g>
+          <path class="vl" style="--len:24" d="M82 40h18" stroke="var(--muted)" stroke-width="2.5" marker-end="url(#ah)"/>
+          <g class="va d2"><rect x="104" y="22" width="40" height="36" rx="8" fill="var(--amber-soft)" stroke="var(--amber)" stroke-width="2.5"/><use href="#i-gear" x="112" y="28" width="24" height="24" style="color:var(--amber)"/></g>
+          <path class="vl" style="--len:24" d="M146 40h18" stroke="var(--muted)" stroke-width="2.5" marker-end="url(#ah)"/>
+          <use class="va d3" href="#i-db" x="170" y="10" width="50" height="60" style="color:var(--purple)"/>
+          <g class="va d3"><rect x="136" y="78" width="100" height="24" rx="7" fill="var(--coral-soft)" stroke="var(--coral)" stroke-width="2"/><text class="vt" x="186" y="94" text-anchor="middle" font-size="11" fill="var(--coral)">b03ddf3c…7342</text></g>
+          <g class="va d4"><text class="vt" x="44" y="94" text-anchor="middle" font-size="12" fill="var(--red)" text-decoration="line-through">P@ssw0rd</text><use href="#i-cross" x="84" y="80" width="20" height="20"/></g>
+          <text class="vt va d5" x="120" y="132" text-anchor="middle" font-size="12" fill="var(--muted)">Only the hash is stored</text>
+        </svg>
+        <h3>Protecting passwords</h3>
+        <p>The database stores the hash, <b>never the plain password</b>. Real systems add a salt and use a slow hash such as bcrypt or Argon2.</p>
+      </div>
+      <div class="app" id="app2">
+        <svg viewBox="0 0 240 150">
+          <use class="va d1" href="#i-cloud-dl" x="10" y="8" width="64" height="50" style="color:var(--teal)"/>
+          <use class="va d2" href="#i-doc" x="22" y="68" width="40" height="48" style="color:var(--teal)"/>
+          <text class="vt va d2" x="42" y="134" text-anchor="middle" font-size="11" fill="var(--muted)">setup.exe</text>
+          <g class="va d3"><text class="vt" x="88" y="30" font-size="11" fill="var(--muted)">Published</text><rect x="88" y="36" width="110" height="24" rx="7" fill="var(--coral-soft)" stroke="var(--coral)" stroke-width="2"/><text class="vt" x="143" y="52" text-anchor="middle" font-size="11" fill="var(--coral)">9f86d081…0a08</text></g>
+          <g class="va d4"><text class="vt" x="88" y="84" font-size="11" fill="var(--muted)">Computed</text><rect x="88" y="90" width="110" height="24" rx="7" fill="var(--coral-soft)" stroke="var(--coral)" stroke-width="2"/><text class="vt" x="143" y="106" text-anchor="middle" font-size="11" fill="var(--coral)">9f86d081…0a08</text></g>
+          <use class="va d5" href="#i-check" x="206" y="60" width="28" height="28"/>
+          <text class="vt va d5" x="143" y="136" text-anchor="middle" font-size="12" fill="var(--green)">Match: not tampered</text>
+        </svg>
+        <h3>Validating downloads</h3>
+        <p>Hash the downloaded file and compare it with the hash the vendor <b>published</b>. A match shows the file was not altered.</p>
+      </div>
+      <div class="app" id="app3">
+        <svg viewBox="0 0 240 150">
+          <use class="va d1" href="#i-doc" x="6" y="22" width="40" height="48" style="color:var(--teal)"/>
+          <path class="vl" style="--len:26" d="M50 46h20" stroke="var(--muted)" stroke-width="2.5" marker-end="url(#ah)"/>
+          <g class="va d2"><rect x="74" y="34" width="72" height="24" rx="7" fill="var(--coral-soft)" stroke="var(--coral)" stroke-width="2"/><text class="vt" x="110" y="50" text-anchor="middle" font-size="11" fill="var(--coral)">2cf2…9824</text></g>
+          <g class="va d3"><use href="#i-key" x="92" y="76" width="40" height="22" style="color:var(--purple)"/><text class="vt" x="112" y="112" text-anchor="middle" font-size="10" fill="var(--purple)">private key</text></g>
+          <path class="vl" style="--len:26" d="M150 46h20" stroke="var(--muted)" stroke-width="2.5" marker-end="url(#ah)"/>
+          <use class="va d4" href="#i-seal" x="176" y="22" width="48" height="48" style="color:var(--purple)"/>
+          <text class="vt va d4" x="200" y="84" text-anchor="middle" font-size="11" fill="var(--purple)">signature</text>
+          <text class="vt va d5" x="120" y="138" text-anchor="middle" font-size="12" fill="var(--muted)">Anyone verifies with the public key</text>
+        </svg>
+        <h3>Digital signatures</h3>
+        <p>Sign the short <b>hash</b> of a document with a <b>private key</b> rather than the whole document.</p>
+      </div>
+    </div>
+  </section>
+</main>
+
+<footer>
+  <div class="narr" id="narr"></div>
+  <div class="nav">
+    <span class="keys">← → or click · R to restart</span>
+    <div class="dots" id="dots"></div>
+    <button id="prev" type="button" aria-label="Previous step">Back</button>
+    <button id="next" class="primary" type="button" aria-label="Next step">Next</button>
+  </div>
+</footer>
+
+<script>
+(function(){
+  const LONG = "The quick brown fox jumps over the lazy dog. Encryption protects data at rest and in transit across every network we use.";
+  const H = {
+    hello: { md5:"5d41402abc4b2a76b9719d911017c592", sha1:"aaf4c61ddcc5e8a2dabede0f3b482cd9aea9434d", sha256:"2cf24dba5fb0a30e26e83b2ac5b9e29e1b161e5c1fa7425e73043362938b9824" },
+    Hello: { md5:"8b1a9953c4611296a827abf8c47804d7", sha1:"f7ff9e8b7bb2e09b70935a5d785e0cc5d9d0abf0", sha256:"185f8db32271fe25f561a6fc938b2e264306ec304eda518007d1764826381969" },
+    long: { md5:"8f5755b29668c4e71b504c6ee9f703d2", sha1:"990441067a562e9b77938a82200ba6ee1f9a802a", sha256:"ef587a74fcdc1a012f9dce8807ab29929fa681d749dce33128a1df355eb752b3" }
+  };
+  const ROWS = [
+    { lab:'"hello"', hex:H.hello.sha256, len:5 },
+    { lab:'"<mark>H</mark>ello"', hex:H.Hello.sha256, len:5 },
+    { lab:'"The quick brown fox…"', hex:H.long.sha256, len:LONG.length }
+  ];
+  const INPUTS = [
+    { chip:"hello", len:"5 characters" },
+    { chip:"<mark>H</mark>ello", len:"5 characters" },
+    { chip:LONG, len:LONG.length + " characters" }
+  ];
+  const DIFF = [...ROWS[0].hex].reduce((a, c, i) => a + (c !== ROWS[1].hex[i] ? 1 : 0), 0);
+  const short = h => h.slice(0, 8) + "…" + h.slice(-4);
+  const LAST = 13;
+  const body = document.body;
+  const $ = id => document.getElementById(id);
+
+  const narr = [
+    "A <b>hash function</b> maps input of any size to a fixed-length <b>hash value</b>, sometimes called a digest.",
+    "Start with a tiny input document containing one word: <b>hello</b>.",
+    "The input goes into the <b>hash function</b>. Here we use <b>SHA-256</b>. It mixes the bits through many rounds.",
+    "Out comes the <b>hash value</b>. SHA-256 always gives <b>256 bits</b>, shown as <b>64 hexadecimal characters</b>, since each hex character is 4 bits.",
+    "Hashing is <b>one way</b>. There is no key and no reverse function. Recovering the input from the output is <b>computationally infeasible</b>.",
+    "Now change just one letter: lower case <b>h</b> becomes capital <b>H</b>. Hash it again.",
+    "The new hash shares almost nothing with the old one: <b>" + DIFF + " of 64</b> characters differ. This is the <b>avalanche effect</b>.",
+    "Now hash a long sentence of <b>" + LONG.length + " characters</b>. The hash is still exactly <b>64 characters</b>. Output length depends on the function, not the input.",
+    "<b>Uniqueness</b>: every input should give a different hash. Collisions must exist in theory, but finding one should be <b>infeasible</b>.",
+    "Common hash functions: <b>MD5</b> and <b>SHA-1</b> are broken because collisions have been found. The <b>SHA-2</b> family is the current standard.",
+    "Application 1: <b>comparing files</b>. If two files give the same hash, they are identical. No need to compare every byte.",
+    "Application 2: <b>protecting passwords</b>. Store only the hash. At login, hash the attempt and compare. The plain password is never stored.",
+    "Application 3: <b>validating software downloads</b>. Compute the hash of the file you downloaded and compare it with the published hash.",
+    "Application 4: <b>digital signatures</b>. The document's hash is signed with a <b>private key</b>. Anyone can verify it with the matching public key."
+  ];
+  const caps = {
+    3: "SHA-256 always produces <b>256 bits</b>, written as <b>64 hex characters</b>.",
+    5: "Only one letter differs: <b>h</b> became <b>H</b>.",
+    6: '<span class="big"><b id="cnt">0</b></span> of 64 characters changed. Tiny change, completely different hash: the <b>avalanche effect</b>.',
+    7: "<b>5</b> characters in gives <b>64</b> out. <b>" + LONG.length + "</b> characters in still gives exactly <b>64</b> out."
+  };
+
+  const digests = $("digests");
+  const rowEls = ROWS.map(r => {
+    const row = document.createElement("div");
+    row.className = "drow";
+    row.innerHTML = '<span class="dlab">' + r.lab + '</span><div class="hexg"></div><span class="dlen"><b>' + r.len + '</b> in → <b>64</b> out</span>';
+    const g = row.querySelector(".hexg");
+    const cells = [...r.hex].map(() => { const s = document.createElement("span"); s.className = "hx"; g.appendChild(s); return s; });
+    digests.appendChild(row);
+    return { row, g, cells, hex:r.hex };
+  });
+
+  const ALGOS = [
+    { cls:"md5", name:"MD5", bits:128, meta:"128-bit · 1991", badge:["red","i-cross","Broken: collisions found"], note:"Legacy use only", hex:H.hello.md5 },
+    { cls:"sha1", name:"SHA-1", bits:160, meta:"160-bit · 1995", badge:["amber","i-cross","Broken: not recommended"], note:"Practical collision shown in 2017", hex:H.hello.sha1 },
+    { cls:"sha2", name:"SHA-2", bits:256, meta:"224 / 256 / 384 / 512-bit · NSA, 2001", badge:["green","i-check","Current: secure"], note:"Replaced SHA-1, used across applications today", hex:H.hello.sha256 }
+  ];
+  $("algos").innerHTML = ALGOS.map((a, i) =>
+    '<div class="algo ' + a.cls + '" style="--i:' + i + ';--bits:' + a.bits + '">' +
+      '<div class="aname"><b>' + a.name + '</b><span>' + a.meta + '</span></div>' +
+      '<div class="abody">' +
+        '<div class="abar">' + (a.cls === "sha2" ? '<div class="afill ext"></div>' : '') + '<div class="afill"></div>' +
+          (a.cls === "sha2" ? [224, 256, 384, 512].map(b => '<span class="atick' + (b === 256 ? ' on' : '') + '" style="left:' + Math.min(b / 512 * 100, 98.5) + '%">' + b + '</span>').join("") : '') +
+        '</div>' +
+        '<div class="ameta"><span class="badge ' + a.badge[0] + '"><svg><use href="#' + a.badge[1] + '"/></svg>' + a.badge[2] + '</span><span class="sub">' + a.note + '</span></div>' +
+        '<div class="ahex"><em>' + (a.cls === "sha2" ? "SHA-256" : a.name) + '("hello") =</em>' + a.hex + '</div>' +
+      '</div></div>').join("");
+
+  const dotsEl = $("dots");
+  for (let i = 0; i <= LAST; i++) { const d = document.createElement("span"); d.className = "dot"; dotsEl.appendChild(d); }
+  const dots = [...dotsEl.children];
+  const apps = [0, 1, 2, 3].map(i => $("app" + i));
+
+  let step = 0, run = 0;
+  const flyers = [];
+  const reduce = () => matchMedia("(prefers-reduced-motion: reduce)").matches;
+  const later = (fn, ms, t) => setTimeout(() => { if (t === run) fn(); }, ms);
+
+  function fly(fromEl, toEl, html, cls, t, opt, done){
+    const a = fromEl.getBoundingClientRect(), b = toEl.getBoundingClientRect();
+    if (reduce() || !a.width || !b.width) { if (done) done(); return; }
+    const f = document.createElement("div");
+    f.className = "flyer " + cls;
+    f.innerHTML = html;
+    f.style.cssText = "left:" + a.left + "px;top:" + a.top + "px;width:" + a.width + "px;height:" + a.height + "px;font-size:" + getComputedStyle(fromEl).fontSize;
+    body.appendChild(f); flyers.push(f);
+    void f.offsetWidth;
+    f.classList.add("lift");
+    later(() => {
+      f.style.left = (b.left + b.width / 2 - a.width / 2) + "px";
+      f.style.top = (b.top + b.height / 2 - a.height / 2) + "px";
+      f.style.transform = "scale(" + (opt.scale || 1) + ")";
+      if (opt.fade) f.style.opacity = "0";
+    }, 300, t);
+    later(() => { f.remove(); if (done) done(); }, 1850, t);
+  }
+
+  function setRow(r, filled){ r.cells.forEach((c, i) => { c.textContent = filled ? r.hex[i] : ""; c.classList.remove("in", "diff"); }); r.g.classList.remove("dim"); }
+  function typeRow(r, t, done){
+    r.cells.forEach(c => { c.textContent = ""; });
+    let i = 0;
+    const tick = () => {
+      if (t !== run) return;
+      if (i >= r.cells.length) { if (done) done(); return; }
+      r.cells[i].textContent = r.hex[i]; r.cells[i].classList.add("in"); i++;
+      setTimeout(tick, reduce() ? 0 : 16);
+    };
+    tick();
+  }
+  function markDiff(animate, t){
+    const r = rowEls[1], base = rowEls[0].hex;
+    r.g.classList.add("dim");
+    const idx = r.cells.map((c, i) => i).filter(i => r.hex[i] !== base[i]);
+    const cnt = $("cnt");
+    if (!animate) { idx.forEach(i => r.cells[i].classList.add("diff")); if (cnt) cnt.textContent = DIFF; return; }
+    let k = 0;
+    const tick = () => {
+      if (t !== run || k >= idx.length) return;
+      r.cells[idx[k]].classList.add("diff"); k++;
+      if (cnt) cnt.textContent = k;
+      setTimeout(tick, 22);
+    };
+    tick();
+  }
+  function setOut(i, pop){
+    const o = $("outChip");
+    if (i < 0) { o.textContent = "waiting"; o.classList.add("empty"); $("outLen").innerHTML = "&nbsp;"; return; }
+    o.textContent = short(ROWS[i].hex); o.classList.remove("empty");
+    $("outLen").textContent = "64 hex characters";
+    if (pop) { o.classList.remove("pop"); void o.offsetWidth; o.classList.add("pop"); }
+  }
+  function churn(t, ms, done){
+    const hb = $("hbox");
+    hb.classList.add("churn");
+    later(() => { hb.classList.remove("churn"); if (done) done(); }, ms, t);
+  }
+  function feed(t, done){
+    const chip = $("inChip");
+    fly(chip, $("hbox"), chip.innerHTML, "chipf", t, { scale:.35, fade:true }, () => churn(t, 1100, done));
+  }
+
+  function render(n, animate){
+    run++;
+    const t = run;
+    flyers.forEach(f => f.remove()); flyers.length = 0;
+    if (!animate) body.classList.add("instant");
+    $("hbox").classList.remove("churn");
+    body.classList.toggle("s-gone", n >= 1);
+    $("sA").classList.toggle("on", n >= 1 && n <= 8);
+    $("sB").classList.toggle("on", n === 9);
+    $("sC").classList.toggle("on", n >= 10);
+    body.classList.toggle("show-in", n >= 1);
+
+    const inIdx = n < 5 ? 0 : n < 7 ? 1 : 2;
+    $("inChip").innerHTML = INPUTS[inIdx].chip;
+    $("inLen").textContent = INPUTS[inIdx].len;
+    const inNode = $("inNode");
+    inNode.classList.remove("swap");
+    if (animate && (n === 5 || n === 7)) { void inNode.offsetWidth; inNode.classList.add("swap"); }
+
+    const shown = n < 3 ? 0 : n < 6 ? 1 : n < 7 ? 2 : 3;
+    const typing = animate && (n === 3 || n === 6 || n === 7) ? shown - 1 : -1;
+    digests.classList.toggle("on", shown > 0);
+    rowEls.forEach((r, i) => { r.row.hidden = i >= shown; setRow(r, i < shown && i !== typing); });
+    const ruler = $("ruler");
+    ruler.classList.remove("pop");
+    if (animate && n === 3) ruler.classList.add("pop");
+    setOut(typing >= 0 ? shown - 2 : shown - 1, false);
+    body.classList.toggle("show-len", n >= 7 && !(animate && n === 7));
+    $("oneway").classList.toggle("on", n === 4);
+    $("uniq").classList.toggle("on", n === 8);
+    body.classList.toggle("s8", n === 8);
+    $("cap").innerHTML = caps[n] || "";
+    if (n === 6 && !animate) markDiff(false, t);
+
+    apps.forEach((a, i) => {
+      a.classList.toggle("shown", n >= 10 + i);
+      a.classList.toggle("cur", n === 10 + i);
+      a.classList.toggle("play", n >= 10 + i);
+    });
+
+    $("narr").innerHTML = narr[n];
+    dots.forEach((d, i) => { d.classList.toggle("done", i < n); d.classList.toggle("cur", i === n); });
+    $("prev").disabled = n === 0;
+    $("next").textContent = n === LAST ? "Restart" : "Next";
+
+    if (!animate) { void body.offsetWidth; requestAnimationFrame(() => body.classList.remove("instant")); return; }
+    if (n === 2) later(() => feed(t), 300, t);
+    if (n === 3) typeRow(rowEls[0], t, () => setOut(0, true));
+    if (n === 5) later(() => feed(t), 900, t);
+    if (n === 6) typeRow(rowEls[1], t, () => { setOut(1, true); later(() => markDiff(true, t), 400, t); });
+    if (n === 7) later(() => feed(t, () => typeRow(rowEls[2], t, () => { setOut(2, true); body.classList.add("show-len"); })), 800, t);
+  }
+
+  function go(n){
+    if (n > LAST) n = 0;
+    if (n < 0) return;
+    const forward = n === step + 1;
+    step = n;
+    render(n, forward);
+  }
+
+  $("stage").addEventListener("click", () => go(step + 1));
+  $("next").addEventListener("click", e => { e.stopPropagation(); go(step + 1); });
+  $("prev").addEventListener("click", e => { e.stopPropagation(); go(step - 1); });
+  document.addEventListener("keydown", e => {
+    if (["ArrowRight", " ", "Enter", "PageDown"].includes(e.key)) { e.preventDefault(); go(step + 1); }
+    else if (["ArrowLeft", "PageUp", "Backspace"].includes(e.key)) { e.preventDefault(); go(step - 1); }
+    else if (e.key === "r" || e.key === "R" || e.key === "Home") { step = 0; render(0, false); }
+  });
+
+  render(0, false);
+})();
+</script>

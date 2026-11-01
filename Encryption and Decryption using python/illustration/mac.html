@@ -1,0 +1,456 @@
+<title>Message Authentication Codes</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Montserrat:wght@400;500;600;700;800&display=swap">
+<style>
+:root{
+  --bg:#F4F7FB; --surface:#FFFFFF; --ink:#16202E; --muted:#5A6A7E; --line:#D9E1EB;
+  --teal:#0083A9; --teal-soft:#DDF0F6;
+  --purple:#93278F; --purple-soft:#F4E3F3;
+  --coral:#E0436B; --coral-soft:#FCE4EA;
+  --amber:#D98A00; --amber-soft:#FDF0D3;
+  --green:#1E8E4E; --green-soft:#DDF3E5;
+  --red:#C62828; --red-soft:#FBE0E0;
+  --glow:rgba(147,39,143,.28);
+  --font:"Montserrat",system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;
+  --stack:clamp(8px, 2vh, 22px);
+  --fs:clamp(12px, min(1.35vw, 2.3vh), 18px);
+  --person:clamp(30px, min(5vw, 7vh), 70px);
+  --tile:min(calc((100vw - 220px) / 18), 3.6vh, 30px);
+}
+@media (prefers-color-scheme: dark){:root:not([data-theme="light"]){
+  --bg:#0F1621; --surface:#172231; --ink:#EAF0F7; --muted:#9AAABD; --line:#2A394C;
+  --teal:#3FC1DD; --teal-soft:#123444;
+  --purple:#D66BD2; --purple-soft:#3A1D3C;
+  --coral:#FF7093; --coral-soft:#43202B;
+  --amber:#FFB938; --amber-soft:#40311A;
+  --green:#4CD38A; --green-soft:#15372A;
+  --red:#FF6B6B; --red-soft:#47201F;
+  --glow:rgba(214,107,210,.35); color-scheme:dark;
+}}
+:root[data-theme="dark"]{
+  --bg:#0F1621; --surface:#172231; --ink:#EAF0F7; --muted:#9AAABD; --line:#2A394C;
+  --teal:#3FC1DD; --teal-soft:#123444;
+  --purple:#D66BD2; --purple-soft:#3A1D3C;
+  --coral:#FF7093; --coral-soft:#43202B;
+  --amber:#FFB938; --amber-soft:#40311A;
+  --green:#4CD38A; --green-soft:#15372A;
+  --red:#FF6B6B; --red-soft:#47201F;
+  --glow:rgba(214,107,210,.35); color-scheme:dark;
+}
+@media (max-width:760px){ :root{ --fs:clamp(10px, 2.9vw, 13px); --tile:min(calc((100vw - 150px) / 16), 3.2vh, 22px) } }
+html,body{height:100%}
+body{
+  background:var(--bg); color:var(--ink); font-family:var(--font); font-size:16px;
+  display:flex; flex-direction:column; user-select:none; overflow:hidden;
+  padding-left:max(16px, env(safe-area-inset-left, 0px));
+  padding-right:max(16px, env(safe-area-inset-right, 0px));
+}
+*{box-sizing:border-box}
+.instant, .instant *{transition:none !important; animation-duration:0s !important; animation-delay:0s !important}
+
+header{display:flex; align-items:center; justify-content:space-between; gap:8px 16px; padding-block:clamp(8px,2vh,18px) 4px; flex-wrap:wrap}
+.eyebrow{font-size:clamp(10px,1.4vh,12px); font-weight:700; letter-spacing:.14em; text-transform:uppercase; color:var(--teal)}
+h1{margin:2px 0 0; font-size:clamp(20px, min(3vw, 4.6vh), 36px); font-weight:800; letter-spacing:-.01em}
+h1 span{color:var(--purple)}
+.legend{display:flex; gap:6px 14px; flex-wrap:wrap; font-size:13px; font-weight:600; color:var(--muted)}
+.legend i{display:inline-block; width:12px; height:12px; border-radius:3px; margin-right:6px; vertical-align:-1px}
+
+main{flex:1; min-height:0; display:flex; flex-direction:column; align-items:center; justify-content:safe center; gap:var(--stack); padding-block:8px; cursor:pointer; overflow-y:auto; overflow-x:hidden}
+
+.intro{max-width:760px; text-align:center}
+.intro p{font-size:clamp(17px, min(2vw, 3.4vh), 24px); line-height:1.5; color:var(--muted); margin:0; text-wrap:balance}
+.intro p + p{margin-top:12px}
+.intro strong{color:var(--ink)}
+.intro .hint{margin-top:18px; font-size:14px; font-weight:600; color:var(--purple); letter-spacing:.04em}
+.s-gone .intro{display:none}
+
+.tag{font-size:clamp(9px,1.4vh,12px); font-weight:700; letter-spacing:.12em; text-transform:uppercase; padding:3px 10px; border-radius:999px; white-space:nowrap}
+.tag.plain{background:var(--teal-soft); color:var(--teal)}
+.tag.cipher{background:var(--coral-soft); color:var(--coral)}
+.tag.key{background:var(--purple-soft); color:var(--purple)}
+
+@keyframes drop{from{opacity:0; transform:translateY(-18px)}to{opacity:1; transform:none}}
+@keyframes pop{0%{transform:scale(.4); opacity:0}100%{transform:none; opacity:1}}
+@keyframes rise{from{opacity:0; transform:translateY(20px)}to{opacity:1; transform:none}}
+@keyframes churn{0%{transform:scale(1)}50%{transform:scale(1.05) rotate(-1deg)}100%{transform:scale(1) rotate(1deg)}}
+@keyframes pulse{0%,100%{box-shadow:0 0 0 0 var(--glow)}50%{box-shadow:0 0 0 8px var(--glow)}}
+
+.board{display:none; grid-template-columns:minmax(0,1fr) minmax(0,.85fr) minmax(0,1fr); gap:clamp(6px,2vw,32px); width:min(100%, 1180px); align-items:stretch}
+.s-gone .board{display:grid; animation:rise .6s both}
+.side{display:flex; flex-direction:column; align-items:center; gap:clamp(4px,1.3vh,14px); background:var(--surface); border:2px solid var(--line); border-radius:18px; padding:clamp(6px,1.6vh,16px) clamp(6px,1vw,14px); min-width:0}
+.it{visibility:hidden; opacity:0; transform:translateY(8px); transition:opacity .6s, transform .6s cubic-bezier(.3,1.4,.5,1), visibility 0s .6s}
+.it.vis{visibility:visible; opacity:1; transform:none; transition:opacity .6s, transform .6s cubic-bezier(.3,1.4,.5,1), visibility 0s}
+.who{display:flex; align-items:center; gap:clamp(6px,1vw,14px)}
+.who svg.p{width:var(--person); height:var(--person)}
+.who b{display:block; font-size:clamp(14px, min(1.8vw, 3vh), 22px); font-weight:800}
+.who small{display:block; font-size:clamp(9px,1.4vh,12px); font-weight:600; color:var(--muted)}
+.keychip{display:inline-flex; align-items:center; gap:6px; font-weight:800; color:var(--green); background:var(--green-soft); border:2px solid var(--green); border-radius:10px; padding:3px 10px; font-size:var(--fs)}
+.keychip svg{width:calc(var(--fs) * 2); height:calc(var(--fs) * 1.1)}
+.msg{font-weight:700; font-size:var(--fs); color:var(--teal); background:var(--teal-soft); border:2px solid var(--teal); border-radius:10px; padding:4px 10px; white-space:nowrap}
+.msg.bad{color:var(--red); background:var(--red-soft); border-color:var(--red)}
+.slot{display:flex; flex-direction:column; align-items:center; gap:4px; min-width:0; max-width:100%}
+.lbl{font-size:clamp(9px,1.4vh,12px); font-weight:700; color:var(--muted); text-align:center}
+.macbox{display:flex; align-items:center; justify-content:center; gap:8px; border:3px solid var(--coral); background:var(--coral-soft); color:var(--coral); border-radius:12px; padding:clamp(5px,1.2vh,12px) clamp(10px,1.6vw,22px); font-weight:800; font-size:var(--fs); white-space:nowrap}
+.macbox svg{width:calc(var(--fs) * 1.5); height:calc(var(--fs) * 1.5)}
+.macbox.churn{animation:churn .35s ease-in-out infinite alternate}
+.macval{font-weight:800; font-size:calc(var(--fs) * .92); color:var(--purple); background:var(--purple-soft); border:2px solid var(--purple); border-radius:10px; padding:4px 10px; letter-spacing:.03em; white-space:nowrap; font-variant-numeric:tabular-nums; max-width:100%; overflow:hidden; text-overflow:ellipsis}
+.macval.bad{color:var(--red); background:var(--red-soft); border-color:var(--red)}
+.formula{font-weight:700; font-size:calc(var(--fs) * .85); color:var(--muted)}
+.formula b{color:var(--purple)}
+.pkg{display:flex; flex-direction:column; align-items:stretch; gap:4px; border:2px dashed var(--muted); border-radius:12px; padding:6px 8px; background:var(--bg); max-width:100%}
+.pkg .msg,.pkg .macval{text-align:center}
+.pkg .plus{font-weight:800; color:var(--muted); text-align:center; line-height:1; font-size:calc(var(--fs) * .9)}
+.pkg.sm{padding:4px 6px}
+.pkg.sm .msg,.pkg.sm .macval{font-size:calc(var(--fs) * .8); padding:2px 8px}
+.arrow-d{width:14px; height:clamp(8px,1.6vh,16px); color:var(--muted)}
+
+.net{display:flex; flex-direction:column; align-items:center; justify-content:center; gap:clamp(6px,1.6vh,16px); min-width:0; position:relative}
+.wire{position:absolute; left:-8%; right:-8%; top:50%; border-top:3px dashed var(--line); z-index:-1}
+.cloud{position:relative; width:100%; max-width:260px; display:flex; flex-direction:column; align-items:center}
+.cloud > svg{width:100%; height:auto; color:var(--muted)}
+.cloud .clab{position:absolute; top:18%; font-size:clamp(9px,1.4vh,12px); font-weight:700; letter-spacing:.12em; text-transform:uppercase; color:var(--muted)}
+.packet{position:absolute; top:40%; left:50%; transform:translateX(-50%); width:86%}
+.packet.it{transform:translateX(-50%) translateY(8px)}
+.packet.it.vis{transform:translateX(-50%)}
+.mallory{display:flex; align-items:center; gap:8px; border:2px solid var(--red); background:var(--red-soft); color:var(--red); border-radius:14px; padding:6px 10px}
+.mallory svg.p{width:calc(var(--person) * .8); height:calc(var(--person) * .8)}
+.mallory b{display:block; font-size:var(--fs); font-weight:800}
+.mallory small{display:flex; align-items:center; gap:4px; font-size:clamp(9px,1.4vh,12px); font-weight:700}
+.mallory small svg{width:14px; height:14px}
+
+.cmp{display:none; flex-direction:column; align-items:center; gap:clamp(4px,1vh,8px); width:min(100%, 900px)}
+.cmp.on{display:flex; animation:rise .5s both}
+.crow{display:flex; align-items:center; gap:8px}
+.crow > span{width:clamp(70px,9vw,120px); font-size:clamp(9px,1.5vh,13px); font-weight:700; color:var(--muted); text-align:right}
+.tiles{display:flex; gap:3px}
+.tl{width:var(--tile); height:calc(var(--tile) * 1.2); border-radius:5px; display:grid; place-items:center; font-weight:800; font-size:calc(var(--tile) * .58); color:var(--purple); background:var(--purple-soft); transition:background .3s, color .3s, box-shadow .3s}
+.tl.ok{background:var(--green-soft); color:var(--green); box-shadow:inset 0 -3px 0 var(--green)}
+.tl.no{background:var(--red-soft); color:var(--red); box-shadow:inset 0 -3px 0 var(--red)}
+.tl.ell{background:none; color:var(--muted); width:auto; padding:0 4px}
+.verdict{display:flex; align-items:center; gap:10px; font-weight:800; font-size:clamp(14px, min(1.8vw, 2.8vh), 21px); visibility:hidden}
+.verdict.vis{visibility:visible; animation:pop .5s cubic-bezier(.3,1.6,.5,1) both}
+.verdict svg{width:clamp(28px,5vh,44px); height:clamp(28px,5vh,44px)}
+.verdict.good{color:var(--green)} .verdict.bad{color:var(--red)}
+
+.summary{display:none; gap:clamp(8px,1.6vw,20px); width:min(100%, 1000px)}
+.summary.on{display:grid; grid-template-columns:repeat(3, minmax(0,1fr)); animation:rise .6s both}
+.card{background:var(--surface); border:2px solid var(--line); border-radius:14px; padding:clamp(8px,1.4vh,14px) 14px; display:flex; gap:10px; align-items:flex-start}
+.card svg{width:clamp(24px,4vh,34px); height:clamp(24px,4vh,34px); flex:none}
+.card b{display:block; font-size:clamp(13px, min(1.5vw, 2.4vh), 17px); margin-bottom:2px}
+.card p{margin:0; font-size:clamp(11px, min(1.15vw, 2vh), 14px); line-height:1.4; color:var(--muted)}
+
+.flyer{position:fixed; z-index:50; margin:0 !important; pointer-events:none; transition:left 1.5s cubic-bezier(.55,0,.25,1), top 1.5s cubic-bezier(.55,0,.25,1), transform 1.5s cubic-bezier(.55,0,.25,1), opacity 1.5s ease-in, box-shadow .3s; visibility:visible !important; opacity:1}
+.flyer.lift{box-shadow:0 10px 28px var(--glow)}
+
+footer{display:flex; align-items:center; gap:10px 18px; padding-block:clamp(8px,1.6vh,14px) clamp(10px,2vh,18px); border-top:1px solid var(--line); flex-wrap:wrap}
+.narr{flex:1 1 320px; min-width:0; font-size:clamp(14px, min(1.6vw, 2.6vh), 19px); line-height:1.45; font-weight:500}
+.narr b{color:var(--purple)}
+.nav{display:flex; align-items:center; gap:12px; flex-wrap:wrap}
+.dots{display:flex; gap:5px; flex-wrap:wrap}
+.dot{width:8px; height:8px; border-radius:50%; background:var(--line); transition:background .3s, transform .3s}
+.dot.done{background:var(--teal)}
+.dot.cur{background:var(--purple); transform:scale(1.35)}
+button{font-family:var(--font); font-weight:700; font-size:14px; border-radius:10px; border:2px solid var(--line); background:var(--surface); color:var(--ink); padding:8px 14px; cursor:pointer}
+button.primary{background:var(--purple); border-color:var(--purple); color:#fff}
+button:focus-visible{outline:3px solid var(--teal); outline-offset:2px}
+button:disabled{opacity:.4; cursor:default}
+.keys{font-size:12px; color:var(--muted); font-weight:500}
+
+@media (max-width:760px){
+  .keys{display:none}
+  .legend{font-size:12px}
+  .nav{width:100%; justify-content:space-between}
+  .dots{flex:1}
+  .board{grid-template-columns:minmax(0,1fr) minmax(0,.7fr) minmax(0,1fr); gap:6px}
+  .side{border-radius:12px; padding:6px 4px}
+  .who{flex-direction:column; gap:2px; text-align:center}
+  .who small,.lbl.opt,.formula{display:none}
+  .msg,.macval{padding:2px 5px; white-space:normal; text-align:center}
+  .macbox{padding:4px 6px; white-space:normal; text-align:center}
+  .macbox svg{display:none}
+  .mallory{flex-direction:column; padding:4px; text-align:center}
+  .crow{flex-direction:column; gap:2px}
+  .crow > span{width:auto; text-align:center}
+  .summary.on{grid-template-columns:1fr}
+  .card p{display:none}
+}
+@media (max-height:620px){ .legend{display:none} .eyebrow{display:none} }
+@media (prefers-reduced-motion:reduce){ *{transition-duration:.01s !important; animation-duration:.01s !important; animation-delay:0s !important} }
+</style>
+
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <defs>
+    <symbol id="i-person" viewBox="0 0 40 40"><circle cx="20" cy="13" r="8" fill="currentColor"/><path d="M5 38c0-9 6.7-15 15-15s15 6 15 15z" fill="currentColor"/></symbol>
+    <symbol id="i-key" viewBox="0 0 44 24"><circle cx="11" cy="12" r="7.5" fill="none" stroke="currentColor" stroke-width="4"/><path d="M18 12h23M34 12v7M40 12v5" fill="none" stroke="currentColor" stroke-width="4" stroke-linecap="round"/></symbol>
+    <symbol id="i-check" viewBox="0 0 40 40"><circle cx="20" cy="20" r="18" fill="var(--green)"/><path d="M11 21l6 6 12-13" fill="none" stroke="#fff" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+    <symbol id="i-cross" viewBox="0 0 40 40"><circle cx="20" cy="20" r="18" fill="var(--red)"/><path d="M13 13l14 14M27 13L13 27" stroke="#fff" stroke-width="4" stroke-linecap="round"/></symbol>
+    <symbol id="i-gear" viewBox="0 0 40 40"><circle cx="20" cy="20" r="14" fill="none" stroke="currentColor" stroke-width="6" stroke-dasharray="5.5 5.5"/><circle cx="20" cy="20" r="11" fill="currentColor"/><circle cx="20" cy="20" r="4.5" fill="var(--coral-soft)"/></symbol>
+    <symbol id="i-eye" viewBox="0 0 40 24"><path d="M2 12C8 3 32 3 38 12 32 21 8 21 2 12z" fill="none" stroke="currentColor" stroke-width="3"/><circle cx="20" cy="12" r="5" fill="currentColor"/></symbol>
+    <symbol id="i-shield" viewBox="0 0 40 40"><path d="M20 3l14 5v11c0 9-6 15-14 18C12 34 6 28 6 19V8z" fill="none" stroke="currentColor" stroke-width="3" stroke-linejoin="round"/><path d="M13 20l5 5 9-10" fill="none" stroke="currentColor" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+    <symbol id="i-down" viewBox="0 0 14 16"><path d="M7 1v12M2 9l5 5 5-5" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+  </defs>
+</svg>
+
+<header>
+  <div>
+    <div class="eyebrow">Data Security · WS3 Encryption</div>
+    <h1>Message Authentication <span>Codes</span></h1>
+  </div>
+  <div class="legend" aria-label="Colour key">
+    <span><i style="background:var(--teal)"></i>Message</span>
+    <span><i style="background:var(--green)"></i>Shared secret key / valid</span>
+    <span><i style="background:var(--coral)"></i>MAC function</span>
+    <span><i style="background:var(--purple)"></i>MAC value</span>
+    <span><i style="background:var(--red)"></i>Attacker / rejected</span>
+  </div>
+</header>
+
+<main id="stage" aria-live="polite">
+  <div class="intro">
+    <p>A plain <strong>hash</strong> shows data was not tampered with, but not <strong>who sent it</strong>. Anyone can recompute a hash.</p>
+    <p>A <strong>Message Authentication Code (MAC)</strong> is a <strong>keyed hash</strong>. It uses a <strong>secret key shared</strong> between two parties to verify the origin of the data.</p>
+    <div class="hint">Click anywhere or press → to begin</div>
+  </div>
+
+  <section class="board" id="board">
+    <div class="side">
+      <div class="who it" id="aWho"><svg class="p" style="color:var(--teal)"><use href="#i-person"/></svg><div><b>Alice</b><small>Sender</small></div></div>
+      <span class="keychip it" id="aKey"><svg><use href="#i-key"/></svg>K</span>
+      <div class="slot it" id="aMsgSlot"><span class="lbl">Message (M)</span><span class="msg" id="aMsg">Pay Bob £100</span></div>
+      <div class="slot it" id="aBoxSlot"><span class="macbox" id="aBox"><svg><use href="#i-gear"/></svg>MAC Function</span></div>
+      <div class="slot it" id="aMacSlot"><span class="macval" id="aMac">MAC</span><span class="formula">MAC = <b>h(M, K)</b></span></div>
+      <div class="slot it" id="aPkgSlot"><span class="lbl">Sent Message (M) + MAC</span>
+        <div class="pkg sm" id="aPkg"><span class="msg">Pay Bob £100</span><span class="plus">+</span><span class="macval" id="aPkgMac"></span></div></div>
+    </div>
+
+    <div class="net">
+      <div class="wire"></div>
+      <div class="cloud it" id="cloud">
+        <svg viewBox="0 0 200 130"><path d="M50 112H42a32 32 0 0 1-4-63.8A44 44 0 0 1 122 32a34 34 0 0 1 48 28 26 26 0 0 1-6 52z" fill="var(--surface)" stroke="currentColor" stroke-width="3" stroke-linejoin="round"/></svg>
+        <span class="clab">Network</span>
+        <div class="packet it" id="packet"><div class="pkg sm"><span class="msg" id="pMsg">Pay Bob £100</span><span class="plus">+</span><span class="macval" id="pMac"></span></div></div>
+      </div>
+      <div class="mallory it" id="mallory">
+        <svg class="p"><use href="#i-person"/></svg>
+        <div><b>Mallory</b><small><svg><use href="#i-eye"/></svg>Intercepts</small><small id="noKey"><svg><use href="#i-cross"/></svg>No key K</small></div>
+      </div>
+    </div>
+
+    <div class="side">
+      <div class="who it" id="bWho"><svg class="p" style="color:var(--teal)"><use href="#i-person"/></svg><div><b>Bob</b><small>Receiver</small></div></div>
+      <span class="keychip it" id="bKey"><svg><use href="#i-key"/></svg>K</span>
+      <div class="slot it" id="bPkgSlot"><span class="lbl">Received Message (M1) + MAC</span>
+        <div class="pkg sm" id="bPkg"><span class="msg" id="bMsg">Pay Bob £100</span><span class="plus">+</span><span class="macval" id="bPkgMac"></span></div></div>
+      <div class="slot it" id="bBoxSlot"><span class="macbox" id="bBox"><svg><use href="#i-gear"/></svg>MAC Function</span></div>
+      <div class="slot it" id="bMacSlot"><span class="macval" id="bMac"></span><span class="formula">computed <b>H(M1, K)</b></span></div>
+      <div class="slot it" id="bVerSlot"><span class="lbl">Verify MAC</span><span class="formula"><b>H(M1, K) = MAC</b> ?</span></div>
+    </div>
+  </section>
+
+  <section class="cmp" id="cmp">
+    <div class="crow"><span>Computed H(M1,K)</span><div class="tiles" id="tC"></div></div>
+    <div class="crow"><span>Received MAC</span><div class="tiles" id="tR"></div></div>
+    <div class="verdict" id="verdict"></div>
+  </section>
+
+  <section class="summary" id="summary">
+    <div class="card"><svg style="color:var(--green)"><use href="#i-shield"/></svg><div><b>Integrity</b><p>Any change to the message changes the MAC, so tampering is detected.</p></div></div>
+    <div class="card"><svg style="color:var(--teal)"><use href="#i-person"/></svg><div><b>Authentication of origin</b><p>Only a holder of the shared key K could have produced a valid MAC.</p></div></div>
+    <div class="card"><svg style="color:var(--purple)"><use href="#i-key"/></svg><div><b>HMAC-SHA256</b><p>A widely used MAC. Both parties must keep K secret, so it cannot prove which of the two sent it.</p></div></div>
+  </section>
+</main>
+
+<footer>
+  <div class="narr" id="narr"></div>
+  <div class="nav">
+    <span class="keys">← → or click · R to restart</span>
+    <div class="dots" id="dots"></div>
+    <button id="prev" type="button" aria-label="Previous step">Back</button>
+    <button id="next" class="primary" type="button" aria-label="Next step">Next</button>
+  </div>
+</footer>
+
+<script>
+(function(){
+  const GOOD = "c943858e1e81dc698db04f9220b7134d51896248333306cbd8251833462e50b1";
+  const BAD = "75531bc2f70bc1e252ade0eacbb21ffa96ba2da3b22aeeab45bde048119730f2";
+  const M = "Pay Bob £100", M_BAD = "Pay Eve £900";
+  const short = h => h.slice(0, 16) + "…";
+  const LAST = 11;
+  const body = document.body;
+  const $ = id => document.getElementById(id);
+
+  const narr = [
+    "A hash proves the data is unchanged, but not <b>who</b> sent it. A <b>MAC</b> adds a <b>shared secret key</b> to the hash.",
+    "Meet <b>Alice</b> and <b>Bob</b>. They have already agreed a <b>shared secret key K</b>. Each keeps a copy.",
+    "Alice writes her message <b>M</b>: <b>Pay Bob £100</b>.",
+    "The message <b>M</b> and the key <b>K</b> are both fed into the <b>MAC function</b>.",
+    "Out comes the <b>MAC = h(M, K)</b>. Here it is a real <b>HMAC-SHA256</b> value, shortened to 16 characters.",
+    "Alice sends the package <b>M + MAC</b> across the network. The message itself is not secret here.",
+    "Bob receives the package. Call the message he received <b>M1</b>, because he cannot yet trust it is the same as <b>M</b>.",
+    "Bob runs the same <b>MAC function</b> on <b>M1</b> with his own copy of <b>K</b>.",
+    "Bob compares his computed MAC with the MAC he received. Every character matches, so <b>M = M1</b> and the sender holds K: it is <b>Alice</b>.",
+    "Attack: <b>Mallory</b> intercepts the package and changes it to <b>Pay Eve £900</b>. Without <b>K</b> she cannot compute a new MAC, so she forwards the <b>old MAC</b>.",
+    "Bob computes the MAC of the altered message. It does <b>not</b> match the received MAC, so the message is <b>rejected</b>.",
+    "A MAC gives <b>integrity</b> and <b>authentication of origin</b> from a shared secret. <b>HMAC-SHA256</b> is a common MAC in practice."
+  ];
+
+  const tC = $("tC"), tR = $("tR");
+  function buildTiles(el, hex){
+    el.innerHTML = [...hex.slice(0, 16)].map(c => '<span class="tl">' + c + '</span>').join("") + '<span class="tl ell">…</span>';
+    return [...el.querySelectorAll(".tl:not(.ell)")];
+  }
+
+  const dotsEl = $("dots");
+  for (let i = 0; i <= LAST; i++) { const d = document.createElement("span"); d.className = "dot"; dotsEl.appendChild(d); }
+  const dots = [...dotsEl.children];
+
+  let step = 0, run = 0;
+  const flyers = [];
+  const reduce = () => matchMedia("(prefers-reduced-motion: reduce)").matches;
+  const later = (fn, ms, t) => setTimeout(() => { if (t === run) fn(); }, ms);
+  const vis = (id, on) => $(id).classList.toggle("vis", !!on);
+
+  function fly(fromEl, toEl, t, opt, done){
+    const a = fromEl.getBoundingClientRect(), b = toEl.getBoundingClientRect();
+    if (reduce() || !a.width || !b.width) { if (done) done(); return; }
+    const f = fromEl.cloneNode(true);
+    f.removeAttribute("id"); f.querySelectorAll("[id]").forEach(e => e.removeAttribute("id"));
+    f.classList.add("flyer"); f.classList.remove("it");
+    f.style.left = a.left + "px"; f.style.top = a.top + "px"; f.style.width = a.width + "px"; f.style.height = a.height + "px"; f.style.transform = "none";
+    body.appendChild(f); flyers.push(f);
+    void f.offsetWidth;
+    f.classList.add("lift");
+    later(() => {
+      f.style.left = (b.left + b.width / 2 - a.width / 2) + "px";
+      f.style.top = (b.top + b.height / 2 - a.height / 2) + "px";
+      f.style.transform = "scale(" + (opt.scale || 1) + ")";
+      if (opt.fade) f.style.opacity = "0";
+    }, 250, t);
+    later(() => { f.remove(); if (done) done(); }, 1800, t);
+  }
+  function churn(box, t, done){
+    box.classList.add("churn");
+    later(() => { box.classList.remove("churn"); if (done) done(); }, 1000, t);
+  }
+
+  function compare(cHex, animate, t, done){
+    const c = buildTiles(tC, cHex), r = buildTiles(tR, GOOD);
+    const mark = i => { const ok = cHex[i] === GOOD[i]; c[i].classList.add(ok ? "ok" : "no"); r[i].classList.add(ok ? "ok" : "no"); };
+    if (!animate || reduce()) { c.forEach((x, i) => mark(i)); if (done) done(); return; }
+    let i = 0;
+    const tick = () => { if (t !== run) return; if (i >= 16) { if (done) done(); return; } mark(i++); setTimeout(tick, 90); };
+    later(tick, 400, t);
+  }
+  function setVerdict(n, show){
+    const v = $("verdict");
+    v.className = "verdict " + (n >= 10 ? "bad" : "good") + (show ? " vis" : "");
+    v.innerHTML = n >= 10
+      ? '<svg><use href="#i-cross"/></svg>MACs differ: message altered, rejected'
+      : '<svg><use href="#i-check"/></svg>MACs match: M = M1, sender is Alice';
+  }
+
+  function render(n, animate){
+    run++;
+    const t = run;
+    flyers.forEach(f => f.remove()); flyers.length = 0;
+    if (!animate) body.classList.add("instant");
+    $("aBox").classList.remove("churn"); $("bBox").classList.remove("churn");
+    body.classList.toggle("s-gone", n >= 1);
+
+    const attack = n >= 9;
+    $("aMac").textContent = short(GOOD);
+    $("aPkgMac").textContent = short(GOOD);
+    $("pMac").textContent = short(GOOD);
+    $("bPkgMac").textContent = short(GOOD);
+    $("bMsg").textContent = attack ? M_BAD : M;
+    $("bMsg").classList.toggle("bad", attack);
+    $("pMsg").textContent = M;
+    $("pMsg").classList.remove("bad");
+    $("bMac").textContent = short(n >= 10 ? BAD : GOOD);
+    $("bMac").classList.toggle("bad", n >= 10);
+
+    vis("aWho", n >= 1); vis("bWho", n >= 1); vis("aKey", n >= 1); vis("bKey", n >= 1); vis("cloud", n >= 1);
+    vis("aMsgSlot", n >= 2);
+    vis("aBoxSlot", n >= 3);
+    vis("aMacSlot", n >= 4 && !(animate && n === 4));
+    vis("aPkgSlot", n >= 5 && !(animate && n === 5));
+    vis("packet", n === 5 && !animate);
+    vis("bPkgSlot", n >= 6 && !(animate && (n === 6 || n === 9)));
+    vis("bBoxSlot", n >= 7);
+    vis("bMacSlot", (n >= 7 && n <= 8 && !(animate && n === 7)) || (n >= 10 && !(animate && n === 10)));
+    vis("bVerSlot", n >= 8);
+    vis("mallory", attack);
+    vis("noKey", attack && !(animate && n === 9));
+
+    const showCmp = n === 8 || n === 10;
+    $("cmp").classList.toggle("on", showCmp);
+    $("summary").classList.toggle("on", n === 11);
+    if (showCmp && !animate) { compare(n === 10 ? BAD : GOOD, false, t); setVerdict(n, true); }
+    if (showCmp && animate) { tC.innerHTML = ""; tR.innerHTML = ""; setVerdict(n, false); }
+
+    $("narr").innerHTML = narr[n];
+    dots.forEach((d, i) => { d.classList.toggle("done", i < n); d.classList.toggle("cur", i === n); });
+    $("prev").disabled = n === 0;
+    $("next").textContent = n === LAST ? "Restart" : "Next";
+
+    if (!animate) { void body.offsetWidth; requestAnimationFrame(() => body.classList.remove("instant")); return; }
+
+    if (n === 3) later(() => {
+      fly($("aMsg"), $("aBox"), t, { scale:.5, fade:true });
+      fly($("aKey"), $("aBox"), t, { scale:.5, fade:true }, () => churn($("aBox"), t));
+    }, 700, t);
+    if (n === 4) later(() => churn($("aBox"), t, () => vis("aMacSlot", true)), 200, t);
+    if (n === 5) later(() => {
+      fly($("aMsg"), $("aPkg"), t, { scale:.8 });
+      fly($("aMac"), $("aPkg"), t, { scale:.8 }, () => {
+        vis("aPkgSlot", true);
+        later(() => fly($("aPkg"), $("packet"), t, {}, () => vis("packet", true)), 500, t);
+      });
+    }, 300, t);
+    if (n === 6) {
+      vis("packet", true);
+      later(() => { vis("packet", false); fly($("packet"), $("bPkg"), t, {}, () => vis("bPkgSlot", true)); }, 300, t);
+    }
+    if (n === 7) later(() => {
+      fly($("bMsg"), $("bBox"), t, { scale:.5, fade:true });
+      fly($("bKey"), $("bBox"), t, { scale:.5, fade:true }, () => churn($("bBox"), t, () => vis("bMacSlot", true)));
+    }, 500, t);
+    if (n === 8) compare(GOOD, true, t, () => setVerdict(8, true));
+    if (n === 9) {
+      vis("packet", true);
+      later(() => { $("pMsg").textContent = M_BAD; $("pMsg").classList.add("bad"); }, 1200, t);
+      later(() => vis("noKey", true), 2000, t);
+      later(() => { vis("packet", false); fly($("packet"), $("bPkg"), t, {}, () => vis("bPkgSlot", true)); }, 2900, t);
+    }
+    if (n === 10) later(() => {
+      fly($("bMsg"), $("bBox"), t, { scale:.5, fade:true });
+      fly($("bKey"), $("bBox"), t, { scale:.5, fade:true }, () => churn($("bBox"), t, () => {
+        vis("bMacSlot", true);
+        later(() => compare(BAD, true, t, () => setVerdict(10, true)), 600, t);
+      }));
+    }, 300, t);
+  }
+
+  function go(n){
+    if (n > LAST) n = 0;
+    if (n < 0) return;
+    const forward = n === step + 1;
+    step = n;
+    render(n, forward);
+  }
+
+  $("stage").addEventListener("click", () => go(step + 1));
+  $("next").addEventListener("click", e => { e.stopPropagation(); go(step + 1); });
+  $("prev").addEventListener("click", e => { e.stopPropagation(); go(step - 1); });
+  document.addEventListener("keydown", e => {
+    if (["ArrowRight", " ", "Enter", "PageDown"].includes(e.key)) { e.preventDefault(); go(step + 1); }
+    else if (["ArrowLeft", "PageUp", "Backspace"].includes(e.key)) { e.preventDefault(); go(step - 1); }
+    else if (e.key === "r" || e.key === "R" || e.key === "Home") { step = 0; render(0, false); }
+  });
+
+  render(0, false);
+})();
+</script>

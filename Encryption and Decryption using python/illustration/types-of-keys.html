@@ -1,0 +1,556 @@
+<title>Types of Cryptographic Keys</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Montserrat:wght@400;500;600;700;800&display=swap">
+<style>
+/* Layout: one-screen presenter stage that fits the viewport. Header, click-to-advance stage, narration bar. */
+:root{
+  --bg:#F4F7FB; --surface:#FFFFFF; --ink:#16202E; --muted:#5A6A7E; --line:#D9E1EB;
+  --teal:#0083A9; --teal-soft:#DDF0F6;
+  --purple:#93278F; --purple-soft:#F4E3F3;
+  --coral:#E0436B; --coral-soft:#FCE4EA;
+  --amber:#D98A00; --amber-soft:#FDF0D3;
+  --green:#1E8E4E; --green-soft:#DDF3E6;
+  --red:#D32F2F; --red-soft:#FBE2E2;
+  --alice:#2563EB; --alice-soft:#DCE7FD;
+  --bob:#4F46E5; --bob-soft:#E3E2FC;
+  --glow:rgba(147,39,143,.28);
+  --font:"Montserrat",system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;
+  --g:5px;
+  --t:min(calc((100vw - 160px) / 26 - 5px), 6.4vh, 46px);
+  --pt-big:clamp(22px, min(4.4vw, 9vh), 56px);
+  --pt-small:clamp(17px, min(2.5vw, 4.6vh), 34px);
+  --stack:clamp(8px, 2.4vh, 26px);
+}
+@media (prefers-color-scheme: dark){:root:not([data-theme="light"]){
+  --bg:#0F1621; --surface:#172231; --ink:#EAF0F7; --muted:#9AAABD; --line:#2A394C;
+  --teal:#3FC1DD; --teal-soft:#123444;
+  --purple:#D66BD2; --purple-soft:#3A1D3C;
+  --coral:#FF7093; --coral-soft:#43202B;
+  --amber:#FFB938; --amber-soft:#40311A;
+  --green:#4ED48A; --green-soft:#163A27;
+  --red:#FF6B6B; --red-soft:#45201F;
+  --alice:#6E9BFF; --alice-soft:#1C2B4D;
+  --bob:#8F8BFF; --bob-soft:#24264F;
+  --glow:rgba(214,107,210,.35); color-scheme:dark;
+}}
+:root[data-theme="dark"]{
+  --bg:#0F1621; --surface:#172231; --ink:#EAF0F7; --muted:#9AAABD; --line:#2A394C;
+  --teal:#3FC1DD; --teal-soft:#123444;
+  --purple:#D66BD2; --purple-soft:#3A1D3C;
+  --coral:#FF7093; --coral-soft:#43202B;
+  --amber:#FFB938; --amber-soft:#40311A;
+  --green:#4ED48A; --green-soft:#163A27;
+  --red:#FF6B6B; --red-soft:#45201F;
+  --alice:#6E9BFF; --alice-soft:#1C2B4D;
+  --bob:#8F8BFF; --bob-soft:#24264F;
+  --glow:rgba(214,107,210,.35); color-scheme:dark;
+}
+@media (max-width:760px){
+  :root{
+    --g:4px;
+    --t:min(calc((100vw - 32px - 12 * 4px) / 13), 5.4vh, 46px);
+    --pt-big:clamp(20px, min(7vw, 7vh), 44px);
+    --pt-small:clamp(15px, min(5.4vw, 4vh), 26px);
+  }
+}
+html,body{height:100%}
+body{
+  background:var(--bg); color:var(--ink); font-family:var(--font); font-size:16px;
+  display:flex; flex-direction:column; user-select:none; overflow:hidden;
+  padding-left:max(16px, env(safe-area-inset-left, 0px));
+  padding-right:max(16px, env(safe-area-inset-right, 0px));
+}
+*{box-sizing:border-box}
+.instant, .instant *{transition:none !important; animation-duration:0s !important; animation-delay:0s !important}
+
+header{display:flex; align-items:center; justify-content:space-between; gap:8px 16px; padding-block:clamp(8px,2vh,18px) 4px; flex-wrap:wrap}
+.eyebrow{font-size:clamp(10px,1.4vh,12px); font-weight:700; letter-spacing:.14em; text-transform:uppercase; color:var(--teal)}
+h1{margin:2px 0 0; font-size:clamp(20px, min(3vw, 4.6vh), 36px); font-weight:800; letter-spacing:-.01em}
+h1 span{color:var(--purple)}
+.legend{display:flex; gap:6px 14px; flex-wrap:wrap; font-size:13px; font-weight:600; color:var(--muted)}
+.legend i{display:inline-block; width:12px; height:12px; border-radius:3px; margin-right:6px; vertical-align:-1px}
+
+main{flex:1; min-height:0; display:flex; flex-direction:column; align-items:center; justify-content:safe center; gap:var(--stack); padding-block:8px; cursor:pointer; overflow-y:auto; overflow-x:hidden}
+
+.intro{max-width:720px; text-align:center}
+.intro p{font-size:clamp(17px, min(2vw, 3.4vh), 24px); line-height:1.5; color:var(--muted); margin:0; text-wrap:balance}
+.intro strong{color:var(--ink)}
+.intro .hint{margin-top:18px; font-size:14px; font-weight:600; color:var(--purple); letter-spacing:.04em}
+.s-gone .intro{display:none}
+.tag{font-size:clamp(10px,1.5vh,12px); font-weight:700; letter-spacing:.14em; text-transform:uppercase; padding:4px 12px; border-radius:999px; white-space:nowrap}
+.tag.plain{background:var(--teal-soft); color:var(--teal)}
+.tag.cipher{background:var(--coral-soft); color:var(--coral)}
+.tag.key{background:var(--purple-soft); color:var(--purple)}
+:root{--u:min(1vw, 1.75vh); --dur:1.4s}
+.ic{display:block; width:100%; height:100%; overflow:visible}
+.v{opacity:0; transform:translateY(10px) scale(.94); transition:opacity .6s, transform .6s cubic-bezier(.3,1.3,.5,1)}
+.v.on{opacity:1; transform:none}
+.ghost{visibility:hidden}
+.flyer{position:fixed !important; z-index:50; margin:0 !important; pointer-events:none; opacity:1; transform:none; transition:left var(--dur) cubic-bezier(.55,0,.25,1), top var(--dur) cubic-bezier(.55,0,.25,1), width var(--dur) cubic-bezier(.55,0,.25,1), height var(--dur) cubic-bezier(.55,0,.25,1), opacity var(--dur), transform var(--dur), filter .3s}
+.flyer.lift{filter:drop-shadow(0 8px 16px var(--glow))}
+.flyer.sink{opacity:0; transform:scale(.35)}
+@keyframes pulse{0%,100%{box-shadow:0 0 0 0 var(--glow)}50%{box-shadow:0 0 0 14px var(--glow)}}
+.pulse{animation:pulse .9s ease-in-out 2}
+@keyframes shake{0%,100%{transform:none}20%{transform:translateX(-6px) rotate(-6deg)}40%{transform:translateX(6px) rotate(6deg)}60%{transform:translateX(-4px) rotate(-3deg)}80%{transform:translateX(4px) rotate(3deg)}}
+@keyframes spin{to{transform:rotate(360deg)}}
+@keyframes pop{0%{transform:scale(.4); opacity:0}100%{transform:none; opacity:1}}
+@keyframes rise{from{opacity:0; transform:translateY(20px)}to{opacity:1; transform:none}}
+@keyframes drop{to{opacity:1; transform:none}}
+
+.alice{color:var(--alice); --fsoft:var(--alice-soft)}
+.bob{color:var(--bob); --fsoft:var(--bob-soft)}
+.eve{color:var(--amber); --fsoft:var(--amber-soft)}
+.k-red{color:var(--red)} .k-green{color:var(--green)} .k-purple{color:var(--purple)}
+
+.chip{display:inline-flex; align-items:center; gap:6px; font-weight:700; font-size:clamp(12px,1.8vh,15px); padding:5px 12px; border-radius:999px; background:var(--purple-soft); color:var(--purple); white-space:nowrap}
+.chip.green{background:var(--green-soft); color:var(--green)}
+.chip.amber{background:var(--amber-soft); color:var(--amber)}
+.chip.red{background:var(--red-soft); color:var(--red)}
+.tag.secret{background:var(--red-soft); color:var(--red)}
+.tag.public{background:var(--green-soft); color:var(--green)}
+.tag.warn{background:var(--amber-soft); color:var(--amber)}
+:root{--u:min(.85vw, 1.55vh); --bt:min(2.3vw, 3.6vh, 30px)}
+body.pan{--u:min(.62vw, 1.06vh)}
+body:not(.s-gone) .tree{display:none}
+.tree{position:relative; display:grid; grid-template-columns:repeat(4, minmax(0, 1fr)); grid-template-rows:auto auto auto; column-gap:calc(var(--u) * 2); row-gap:calc(var(--u) * 4.4); width:min(1100px, 100%); flex:none}
+.tree > .cell{justify-self:center; z-index:1}
+.c-root{grid-column:1 / 5; grid-row:1}
+.c-sym{grid-column:1 / 3; grid-row:2}
+.c-asym{grid-column:3 / 5; grid-row:2}
+.c-block{grid-column:1; grid-row:3}
+.c-stream{grid-column:2; grid-row:3}
+.lines{position:absolute; inset:0; width:100%; height:100%; overflow:visible; pointer-events:none; z-index:0}
+.ln{fill:none; stroke:var(--muted); stroke-width:2.5; stroke-linecap:round; stroke-linejoin:round; stroke-dasharray:1 1; stroke-dashoffset:1; transition:stroke-dashoffset 1s ease-in-out}
+.ln.on{stroke-dashoffset:0}
+.node{display:flex; flex-direction:column; align-items:center; gap:calc(var(--u) * .5); background:var(--surface); border:2px solid var(--line); border-radius:calc(var(--u) * 1.4); padding:calc(var(--u) * 1) calc(var(--u) * 1.8); text-align:center; max-width:100%}
+.node h2{margin:0; font-size:max(13px, calc(var(--u) * 1.9)); font-weight:800; line-height:1.15}
+.node .cap{font-size:max(11px, calc(var(--u) * 1.25)); color:var(--muted); font-weight:600; line-height:1.3}
+.node .kr{display:flex; gap:calc(var(--u) * 1.2); align-items:flex-start}
+.node .kr > div{display:flex; flex-direction:column; align-items:center}
+.node .keyic{width:calc(var(--u) * 5); height:calc(var(--u) * 2.5)}
+.node .klab{font-size:max(9px, calc(var(--u) * .95)); font-weight:700; letter-spacing:.06em; text-transform:uppercase; margin-top:2px}
+.n-root{border-color:var(--ink)}
+.n-sym{border-color:var(--purple)} .n-sym h2{color:var(--purple)}
+.n-asym{border-color:var(--green)} .n-asym h2{color:var(--green)}
+.n-block,.n-stream{border-color:var(--purple); border-style:dashed}
+.chips{display:none; flex-wrap:wrap; gap:6px; justify-content:center}
+body.sum .chips{display:flex}
+.chips .chip{opacity:0; animation:pop .45s cubic-bezier(.3,1.6,.5,1) both; animation-delay:calc(.2s + var(--i) * .25s); font-size:max(11px, calc(var(--u) * 1.2)); padding:3px 10px}
+
+.panel{display:none; width:min(1000px, 100%); background:var(--surface); border:1px solid var(--line); border-radius:16px; padding:clamp(8px,1.6vh,16px) clamp(10px,2vw,22px); flex:none}
+.panel.on{display:flex; flex-direction:column; align-items:center; gap:clamp(6px,1.4vh,12px); animation:rise .6s both}
+.panel h3{margin:0; font-size:clamp(11px,1.6vh,13px); font-weight:700; letter-spacing:.14em; text-transform:uppercase; color:var(--purple); align-self:flex-start}
+.panel .note{margin:0; font-size:clamp(12px,1.9vh,15px); color:var(--muted); line-height:1.45; font-weight:500; text-align:center}
+.panel .note b{color:var(--purple)}
+
+.brow{display:flex; align-items:center; gap:10px; flex-wrap:wrap; justify-content:center}
+.bar{display:flex; flex-wrap:wrap; justify-content:center; gap:6px var(--bgap, 14px); transition:gap .9s}
+.bar.joined{--bgap:0px}
+.grp{display:flex; gap:2px; padding:3px; border-radius:7px; border:2px solid transparent; transition:border-color .6s, opacity .5s}
+.bar:not(.joined) .grp{border-color:var(--line)}
+.bt{width:var(--bt); height:calc(var(--bt) * 1.15); border-radius:4px; display:grid; place-items:center; font-weight:700; font-size:calc(var(--bt) * .55); background:var(--teal-soft); color:var(--teal)}
+.bt.pad{background:var(--amber-soft); color:var(--amber); font-size:calc(var(--bt) * .42); transition:opacity .6s, width .9s}
+.bar.joined .bt.pad{opacity:0}
+.cbar .bt{background:var(--coral-soft); color:var(--coral)}
+.cbar .grp{border-color:var(--coral) !important; border-style:solid}
+.grp.dim{opacity:.3}
+.kbox{display:flex; align-items:center; gap:10px; border:2px solid var(--purple); border-radius:12px; padding:6px 14px; font-weight:700; font-size:clamp(12px,1.8vh,15px); color:var(--ink)}
+.kbox .keyic{width:clamp(34px,5vh,52px); height:clamp(17px,2.5vh,26px)}
+.kbox .gear{width:clamp(20px,3vh,30px); height:clamp(20px,3vh,30px); color:var(--purple)}
+.kbox.spin .gear{animation:spin 1s cubic-bezier(.5,0,.5,1)}
+.rl{min-width:96px; text-align:right}
+
+.sgrid{display:grid; grid-template-columns:auto auto; align-items:center; gap:clamp(8px,1.6vh,14px) clamp(12px,2vw,24px)}
+.bits{display:grid; grid-template-columns:auto repeat(10, auto); gap:clamp(4px,.8vh,8px) clamp(3px,.6vw,7px); align-items:center}
+.bits .lab{font-size:clamp(10px,1.5vh,12px); font-weight:700; letter-spacing:.1em; text-transform:uppercase; text-align:right; padding-right:6px; white-space:nowrap}
+.bit{width:var(--bt); height:calc(var(--bt) * 1.15); border-radius:5px; display:grid; place-items:center; font-weight:800; font-size:calc(var(--bt) * .6); transition:box-shadow .25s, transform .25s}
+.bit.p{background:var(--teal-soft); color:var(--teal)}
+.bit.k{background:var(--purple-soft); color:var(--purple); border:2px dashed transparent}
+.bit.c{background:var(--coral-soft); color:var(--coral)}
+.bit.k:not(.on),.bit.c:not(.on){background:transparent; color:transparent; border:2px dashed var(--line)}
+.bit.c.on{animation:pop .4s cubic-bezier(.3,1.6,.5,1)}
+.bit.cur{box-shadow:0 0 0 3px var(--purple); transform:translateY(-2px)}
+.op{font-weight:800; color:var(--muted); font-size:clamp(14px,2.2vh,18px); text-align:right}
+.calc{font-weight:800; font-size:clamp(14px,2.2vh,18px); min-height:1.4em}
+.calc .a{color:var(--teal)} .calc .b{color:var(--purple)} .calc .c{color:var(--coral)}
+.gen2{flex-direction:column; gap:4px}
+
+@media (max-width:760px){
+  :root{--u:min(2.2vw, 1.2vh); --bt:min(4.3vw, 3vh)}
+  body.pan{--u:min(1.9vw, .95vh)}
+  .tree{grid-template-columns:1fr; grid-template-rows:none; row-gap:calc(var(--u) * 2.2); width:100%}
+  .tree > .cell{grid-column:1 !important; grid-row:auto !important; justify-self:start}
+  .c-root{order:1} .c-sym{order:2; margin-left:28px} .c-block{order:3; margin-left:56px} .c-stream{order:4; margin-left:56px} .c-asym{order:5; margin-left:28px}
+  .node{align-items:flex-start; text-align:left; padding:calc(var(--u) * 1) calc(var(--u) * 1.6)}
+  .chips{justify-content:flex-start}
+  body.pan .tree{display:none}
+  .rl{min-width:0; text-align:center; width:100%}
+  .sgrid{grid-template-columns:auto}
+  .bits{grid-template-columns:auto repeat(10, auto)}
+  .bits .lab{font-size:9px; letter-spacing:.04em; padding-right:2px}
+}
+.grp.dim{opacity:.45}
+body.pan .tree{row-gap:calc(var(--u) * 3.4)}
+body.pan .node .cap{display:none}
+@media (max-width:760px){
+  body:not(.s4) .c-block, body:not(.s6) .c-stream{display:none}
+  .rl{width:auto}
+  #pSum{display:none}
+}
+/* Narration bar */
+footer{display:flex; align-items:center; gap:10px 18px; padding-block:clamp(8px,1.6vh,14px) clamp(10px,2vh,18px); border-top:1px solid var(--line); flex-wrap:wrap}
+.narr{flex:1 1 320px; min-width:0; font-size:clamp(14px, min(1.6vw, 2.6vh), 19px); line-height:1.45; font-weight:500}
+.narr b{color:var(--purple)}
+.nav{display:flex; align-items:center; gap:12px; flex-wrap:wrap}
+.dots{display:flex; gap:5px; flex-wrap:wrap}
+.dot{width:8px; height:8px; border-radius:50%; background:var(--line); transition:background .3s, transform .3s}
+.dot.done{background:var(--teal)}
+.dot.cur{background:var(--purple); transform:scale(1.35)}
+button{font-family:var(--font); font-weight:700; font-size:14px; border-radius:10px; border:2px solid var(--line); background:var(--surface); color:var(--ink); padding:8px 14px; cursor:pointer}
+button.primary{background:var(--purple); border-color:var(--purple); color:#fff}
+button:focus-visible{outline:3px solid var(--teal); outline-offset:2px}
+button:disabled{opacity:.4; cursor:default}
+.keys{font-size:12px; color:var(--muted); font-weight:500}
+
+@media (max-width:760px){
+  .rowlab{display:none}
+  .alpha{grid-template-columns:auto}
+  .keys{display:none}
+  .legend{font-size:12px}
+  .nav{width:100%; justify-content:space-between}
+  .dots{flex:1}
+}
+@media (max-height:620px){ .legend{display:none} .eyebrow{display:none} }
+@media (prefers-reduced-motion:reduce){ *{transition-duration:.01s !important; animation-duration:.01s !important; animation-delay:0s !important} }
+</style>
+
+<svg width="0" height="0" style="position:absolute" aria-hidden="true" focusable="false">
+  <defs>
+    <symbol id="i-key" viewBox="0 0 64 32"><circle cx="13" cy="16" r="9" fill="none" stroke="currentColor" stroke-width="6"/><path d="M22 13h39v6H22zM45 19h6v8h-6zM54 19h6v6h-6z" fill="currentColor"/></symbol>
+    <symbol id="i-lock" viewBox="0 0 40 48"><path d="M11 22v-8a9 9 0 0 1 18 0v8" fill="none" stroke="currentColor" stroke-width="5" stroke-linecap="round"/><rect x="4" y="20" width="32" height="26" rx="6" fill="currentColor"/><circle cx="20" cy="31" r="4" fill="var(--surface)"/><rect x="18" y="32" width="4" height="8" rx="2" fill="var(--surface)"/></symbol>
+    <symbol id="i-unlock" viewBox="0 0 40 48"><path d="M11 20v-9a9 9 0 0 1 17-4" fill="none" stroke="currentColor" stroke-width="5" stroke-linecap="round"/><rect x="4" y="20" width="32" height="26" rx="6" fill="currentColor"/><circle cx="20" cy="31" r="4" fill="var(--surface)"/><rect x="18" y="32" width="4" height="8" rx="2" fill="var(--surface)"/></symbol>
+    <symbol id="i-doc" viewBox="0 0 40 50"><path d="M5 4h21l10 10v32H5z" fill="var(--surface)" stroke="currentColor" stroke-width="3" stroke-linejoin="round"/><path d="M26 4v10h10" fill="none" stroke="currentColor" stroke-width="3" stroke-linejoin="round"/><path d="M11 24h19M11 31h19M11 38h13" stroke="currentColor" stroke-width="3" stroke-linecap="round"/></symbol>
+    <symbol id="i-cloud" viewBox="0 0 124 76"><path d="M30 70a24 24 0 0 1-3-47.8A31 31 0 0 1 86 18a22 22 0 0 1 28 21 16 16 0 0 1-8 31z" fill="var(--surface)" stroke="currentColor" stroke-width="3" stroke-dasharray="7 5" stroke-linejoin="round"/></symbol>
+    <symbol id="i-eye" viewBox="0 0 48 30"><path d="M3 15C11 4 37 4 45 15C37 26 11 26 3 15z" fill="var(--surface)" stroke="currentColor" stroke-width="3" stroke-linejoin="round"/><circle cx="24" cy="15" r="7" fill="currentColor"/><circle cx="26.5" cy="12.5" r="2.2" fill="var(--surface)"/></symbol>
+    <symbol id="i-check" viewBox="0 0 40 40"><circle cx="20" cy="20" r="18" fill="currentColor"/><path d="M12 21l6 6 11-13" fill="none" stroke="var(--surface)" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+    <symbol id="i-cross" viewBox="0 0 40 40"><circle cx="20" cy="20" r="18" fill="currentColor"/><path d="M14 14l12 12M26 14L14 26" stroke="var(--surface)" stroke-width="4" stroke-linecap="round"/></symbol>
+    <symbol id="i-warn" viewBox="0 0 40 38"><path d="M20 3L38 35H2z" fill="currentColor" stroke="currentColor" stroke-width="3" stroke-linejoin="round"/><path d="M20 14v10" stroke="var(--surface)" stroke-width="4" stroke-linecap="round"/><circle cx="20" cy="29.5" r="2.4" fill="var(--surface)"/></symbol>
+    <symbol id="i-gear" viewBox="0 0 48 48"><circle cx="24" cy="24" r="17" fill="none" stroke="currentColor" stroke-width="8" stroke-dasharray="6.68 6.68"/><circle cx="24" cy="24" r="14" fill="currentColor"/><circle cx="24" cy="24" r="5.5" fill="var(--surface)"/></symbol>
+    <symbol id="i-book" viewBox="0 0 56 40"><path d="M28 9C21 3 11 3 4 5v31c7-2 17-2 24 3zM28 9c7-6 17-6 24-4v31c-7-2-17-2-24 3z" fill="var(--surface)" stroke="currentColor" stroke-width="3" stroke-linejoin="round"/><path d="M10 13c5-1 10-1 13 1M10 20c5-1 10-1 13 1M33 14c3-2 8-2 13-1M33 21c3-2 8-2 13-1" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></symbol>
+    <symbol id="i-alice" viewBox="0 0 64 84"><rect x="13" y="12" width="38" height="40" rx="17" fill="currentColor"/><path d="M8 84c0-19 10-31 24-31s24 12 24 31z" fill="currentColor"/><circle cx="32" cy="29" r="14" fill="var(--fsoft)" stroke="currentColor" stroke-width="3"/><path d="M17 27c2-9 8-14 15-14s13 5 15 14c-6-4-11-6-15-6s-9 2-15 6z" fill="currentColor"/><circle cx="27" cy="31" r="2" fill="var(--ink)"/><circle cx="37" cy="31" r="2" fill="var(--ink)"/><path d="M27 36q5 4 10 0" fill="none" stroke="var(--ink)" stroke-width="2" stroke-linecap="round"/></symbol>
+    <symbol id="i-bob" viewBox="0 0 64 84"><path d="M8 84c0-19 10-31 24-31s24 12 24 31z" fill="currentColor"/><path d="M26 53l6 9 6-9" fill="var(--fsoft)"/><circle cx="32" cy="29" r="14" fill="var(--fsoft)" stroke="currentColor" stroke-width="3"/><path d="M17 27c0-10 7-15 15-15s15 5 15 15c-3-3-6-5-9-5l-2-3-3 3c-5 0-11 1-16 5z" fill="currentColor"/><circle cx="27" cy="31" r="2" fill="var(--ink)"/><circle cx="37" cy="31" r="2" fill="var(--ink)"/><path d="M27 36q5 4 10 0" fill="none" stroke="var(--ink)" stroke-width="2" stroke-linecap="round"/></symbol>
+    <symbol id="i-eve" viewBox="0 0 64 84"><path d="M8 84c0-19 10-31 24-31s24 12 24 31z" fill="currentColor"/><path d="M12 40c0-18 9-28 20-28s20 10 20 28l-4 10H16z" fill="currentColor"/><circle cx="32" cy="32" r="12" fill="var(--fsoft)" stroke="currentColor" stroke-width="3"/><path d="M25 32h5M34 32h5" stroke="var(--ink)" stroke-width="2.4" stroke-linecap="round"/><path d="M28 38h8" stroke="var(--ink)" stroke-width="2" stroke-linecap="round"/></symbol>
+  </defs>
+</svg>
+
+<header>
+  <div>
+    <div class="eyebrow">Data Security · WS3 Encryption</div>
+    <h1>Types of <span>Keys</span></h1>
+  </div>
+  <div class="legend" aria-label="Colour key">
+    <span><i style="background:var(--teal)"></i>Plaintext</span>
+    <span><i style="background:var(--coral)"></i>Ciphertext</span>
+    <span><i style="background:var(--purple)"></i>Shared key</span>
+    <span><i style="background:var(--green)"></i>Public key</span>
+    <span><i style="background:var(--red)"></i>Private key</span>
+    <span><i style="background:var(--amber)"></i>Padding</span>
+  </div>
+</header>
+
+<main id="stage" aria-live="polite">
+  <div class="intro">
+    <p>Every encryption algorithm relies on a <strong>key</strong>. Algorithms fall into two families, depending on whether the <strong>same key</strong> or <strong>different keys</strong> are used to encrypt and decrypt.</p>
+    <div class="hint">Click anywhere or press → to begin</div>
+  </div>
+
+  <section class="tree" id="tree">
+    <svg class="lines" id="lines" aria-hidden="true">
+      <path class="ln" id="lSym" pathLength="1"/><path class="ln" id="lAsym" pathLength="1"/>
+      <path class="ln" id="lBlock" pathLength="1"/><path class="ln" id="lStream" pathLength="1"/>
+    </svg>
+    <div class="cell c-root" id="cRoot"><div class="node n-root v" id="nRoot"><h2>Cryptographic Algorithms</h2></div></div>
+    <div class="cell c-sym" id="cSym"><div class="node n-sym v" id="nSym">
+      <h2>Symmetric Key</h2><span class="cap">Same key to encrypt and decrypt</span>
+      <div class="kr"><div><div class="keyic k-purple"><svg class="ic"><use href="#i-key"/></svg></div><span class="klab k-purple">Encrypt</span></div><div><div class="keyic k-purple"><svg class="ic"><use href="#i-key"/></svg></div><span class="klab k-purple">Decrypt</span></div></div>
+    </div></div>
+    <div class="cell c-asym" id="cAsym"><div class="node n-asym v" id="nAsym">
+      <h2>Asymmetric Key</h2><span class="cap">Different keys to encrypt and decrypt</span>
+      <div class="kr"><div><div class="keyic k-green"><svg class="ic"><use href="#i-key"/></svg></div><span class="klab k-green">Public</span></div><div><div class="keyic k-red"><svg class="ic"><use href="#i-key"/></svg></div><span class="klab k-red">Private</span></div></div>
+      <div class="chips"><span class="chip green" style="--i:0">RSA</span><span class="chip green" style="--i:1">ECC</span><span class="chip green" style="--i:2">Diffie-Hellman</span></div>
+    </div></div>
+    <div class="cell c-block" id="cBlock"><div class="node n-block v" id="nBlock">
+      <h2>Block Cipher</h2><span class="cap">Encrypts fixed-size blocks</span>
+      <div class="chips"><span class="chip" style="--i:0">AES</span><span class="chip" style="--i:1">DES</span><span class="chip" style="--i:2">3DES</span></div>
+    </div></div>
+    <div class="cell c-stream" id="cStream"><div class="node n-stream v" id="nStream">
+      <h2>Stream Cipher</h2><span class="cap">Encrypts bit by bit</span>
+      <div class="chips"><span class="chip" style="--i:0">ChaCha20</span><span class="chip amber" style="--i:1">RC4 (legacy)</span></div>
+    </div></div>
+  </section>
+
+  <section class="panel" id="pBlock">
+    <h3>Block cipher in action</h3>
+    <div class="brow"><span class="tag plain rl">Plaintext</span><div class="bar joined" id="pbar"></div></div>
+    <div class="kbox" id="bkey"><svg class="gear"><use href="#i-gear"/></svg><div class="keyic k-purple"><svg class="ic"><use href="#i-key"/></svg></div>Same key, every block</div>
+    <div class="brow"><span class="tag cipher rl">Ciphertext</span><div class="bar cbar" id="cbar"></div></div>
+    <p class="note">Blocks here are 8 characters to keep the picture small. <b>AES</b> uses <b>128-bit (16-byte) blocks</b>. The last block is <b>padded</b> to fill it.</p>
+  </section>
+
+  <section class="panel" id="pStream">
+    <h3>Stream cipher in action</h3>
+    <div class="sgrid">
+      <div class="kbox gen2" id="sgen"><svg class="gear"><use href="#i-gear"/></svg><div class="keyic k-purple"><svg class="ic"><use href="#i-key"/></svg></div><span>Keystream<br>generator</span></div>
+      <div class="bits" id="bits"></div>
+    </div>
+    <div class="calc" id="calc"></div>
+    <p class="note">Each plaintext bit is combined with one keystream bit using <b>XOR (⊕)</b>: equal bits give 0, different bits give 1. Example: <b>ChaCha20</b>.</p>
+  </section>
+
+  <section class="panel" id="pSum">
+    <p class="note">In practice the two families work together: <b>asymmetric</b> keys agree or protect a <b>symmetric</b> key, and the symmetric cipher then encrypts the bulk data.</p>
+  </section>
+</main>
+
+<footer>
+  <div class="narr" id="narr"></div>
+  <div class="nav">
+    <span class="keys">← → or click · R to restart</span>
+    <div class="dots" id="dots"></div>
+    <button id="prev" type="button" aria-label="Previous step">Back</button>
+    <button id="next" class="primary" type="button" aria-label="Next step">Next</button>
+  </div>
+</footer>
+
+<script>
+(function(){
+  const body = document.body;
+  const mq = window.matchMedia("(max-width: 760px)");
+  const reduce = () => matchMedia("(prefers-reduced-motion: reduce)").matches;
+  const $ = id => document.getElementById(id);
+  let step = 0, run = 0;
+  const flyers = [];
+
+  function later(ms, fn){ const t = run; setTimeout(() => { if (t === run) fn(); }, ms); }
+  function on(el, v){ el.classList.toggle("on", !!v); }
+  function place(f, r){ f.style.left = r.left + "px"; f.style.top = r.top + "px"; f.style.width = r.width + "px"; f.style.height = r.height + "px"; }
+  function centred(r, w, h){ return { left: r.left + r.width / 2 - w / 2, top: r.top + r.height / 2 - h / 2, width: w, height: h }; }
+  function pulse(el, cls){ cls = cls || "pulse"; el.classList.remove(cls); void el.offsetWidth; el.classList.add(cls); }
+  function clearFlyers(){ flyers.splice(0).forEach(f => f.remove()); }
+
+  function fly(src, dst, o, done){
+    o = o || {};
+    const t = run;
+    const a = src.getBoundingClientRect(), b = dst.getBoundingClientRect();
+    if (reduce() || !a.width || !b.width) { if (done) done(); return; }
+    const dur = o.dur || 1400;
+    const f = (o.clone || src).cloneNode(true);
+    f.removeAttribute("id");
+    f.querySelectorAll("[id]").forEach(e => e.removeAttribute("id"));
+    f.classList.remove("v", "on", "ghost", "pulse", "dim");
+    f.classList.add("flyer");
+    if (o.cls) o.cls.split(" ").forEach(c => f.classList.add(c));
+    f.style.setProperty("--dur", dur + "ms");
+    f.setAttribute("aria-hidden", "true");
+    const start = o.size === "dst" ? centred(a, b.width, b.height) : a;
+    const end = o.size === "src" ? centred(b, a.width, a.height) : b;
+    place(f, start);
+    if (o.grow) { f.style.opacity = "0"; f.style.transform = "scale(.3)"; }
+    document.body.appendChild(f);
+    flyers.push(f);
+    void f.offsetWidth;
+    f.classList.add("lift");
+    setTimeout(() => { if (t !== run) return; place(f, end); if (o.grow) { f.style.opacity = ""; f.style.transform = ""; } if (o.sink) f.classList.add("sink"); }, 40);
+    setTimeout(() => {
+      if (t !== run) return;
+      f.remove();
+      const i = flyers.indexOf(f); if (i >= 0) flyers.splice(i, 1);
+      if (done) done();
+    }, 60 + dur);
+  }
+
+  function arrive(src, dst, o, done){
+    dst.style.transition = "none";
+    dst.classList.add("on", "ghost");
+    void dst.offsetWidth;
+    dst.style.transition = "";
+    fly(src, dst, o, () => { dst.classList.remove("ghost"); if (done) done(); });
+  }
+  function steps(list){
+    let i = 0;
+    const next = () => { if (i >= list.length) return; const s = list[i++]; s(next); };
+    next();
+  }
+  function setOn(map, n){
+    document.querySelectorAll(".ghost").forEach(e => e.classList.remove("ghost"));
+    Object.keys(map).forEach(id => { const r = map[id], el = $(id); if (!el) return; on(el, typeof r === "function" ? r(n) : n >= r); });
+  }
+  const LAST = 8;
+  const NARR = [
+    "Every encryption algorithm uses a <b>key</b>. The type of key splits algorithms into two families.",
+    "We start at the top: <b>cryptographic algorithms</b>.",
+    "First family: <b>symmetric key</b>. The <b>same key</b> encrypts and decrypts, so both sides hold an identical copy.",
+    "Second family: <b>asymmetric key</b>. <b>Different keys</b>: a <b>public key</b> to encrypt and a <b>private key</b> to decrypt.",
+    "Symmetric algorithms come in two styles. The first is the <b>block cipher</b>, which works on fixed-size blocks.",
+    "The message is chopped into equal <b>blocks</b>. The last block is <b>padded</b>. Each block goes through the cipher with the <b>same key</b> and comes out scrambled.",
+    "The second style is the <b>stream cipher</b>, which encrypts a continuous stream of bits.",
+    "A <b>keystream generator</b>, seeded by the key, produces one key bit for each plaintext bit. They are combined with <b>XOR</b> to give each ciphertext bit.",
+    "Summary. <b>Block</b>: AES, DES, 3DES. <b>Stream</b>: ChaCha20, RC4 (legacy). <b>Asymmetric</b>: RSA, ECC, Diffie-Hellman."
+  ];
+  const MSG = "MEET ME AT THE LIBRARY AT NOON", BS = 8;
+  const CT = ["k#Q9!zX2", "7fP@wL0r", "Ve$1mT8q", "c%N4yB&j"];
+  const P = [0,1,1,0,1,0,0,0,0,1], K = [1,1,0,1,0,0,1,1,1,0], C = P.map((b, i) => b ^ K[i]);
+  const tree = $("tree"), pbar = $("pbar"), cbar = $("cbar");
+  const pg = [], cg = [];
+
+  for (let b = 0; b < MSG.length / BS; b++) {
+    const g = document.createElement("div"); g.className = "grp";
+    for (let i = 0; i < BS; i++) {
+      const ch = MSG[b * BS + i], t = document.createElement("div");
+      if (ch === undefined) { t.className = "bt pad"; t.textContent = "02"; }
+      else { t.className = "bt"; t.textContent = ch === " " ? "·" : ch; }
+      g.appendChild(t);
+    }
+    pbar.appendChild(g); pg.push(g);
+    const c = document.createElement("div"); c.className = "grp v";
+    [...CT[b]].forEach(ch => { const t = document.createElement("div"); t.className = "bt"; t.textContent = ch; c.appendChild(t); });
+    cbar.appendChild(c); cg.push(c);
+  }
+
+  const bitsEl = $("bits"), pb = [], kb = [], cb = [];
+  [["Plaintext", "p", P, pb, ""], ["Keystream", "k", K, kb, "⊕"], ["Ciphertext", "c", C, cb, "="]].forEach(([lab, cls, arr, store, op]) => {
+    const l = document.createElement("div"); l.className = "lab"; l.innerHTML = (op ? '<span class="op">' + op + "</span> " : "") + lab;
+    l.style.color = "var(--" + { p: "teal", k: "purple", c: "coral" }[cls] + ")";
+    bitsEl.appendChild(l);
+    arr.forEach(v => { const d = document.createElement("div"); d.className = "bit " + cls; d.textContent = v; bitsEl.appendChild(d); store.push(d); });
+  });
+
+  const LINKS = [["lSym", "cRoot", "cSym"], ["lAsym", "cRoot", "cAsym"], ["lBlock", "cSym", "cBlock"], ["lStream", "cSym", "cStream"]];
+  function layoutLines(){
+    const T = tree.getBoundingClientRect();
+    if (!T.width) return;
+    $("lines").setAttribute("viewBox", "0 0 " + T.width + " " + T.height);
+    LINKS.forEach(([id, a, b]) => {
+      const A = $(a).getBoundingClientRect(), B = $(b).getBoundingClientRect();
+      let d;
+      if (mq.matches) {
+        const x = A.left - T.left + 14, y0 = A.bottom - T.top, y1 = B.top - T.top + B.height / 2, x1 = B.left - T.left;
+        d = "M" + x + " " + y0 + "V" + y1 + "H" + x1;
+      } else {
+        const x0 = A.left - T.left + A.width / 2, y0 = A.bottom - T.top, x1 = B.left - T.left + B.width / 2, y1 = B.top - T.top;
+        const ym = (y0 + y1) / 2;
+        d = "M" + x0 + " " + y0 + "V" + ym + "H" + x1 + "V" + y1;
+      }
+      $(id).setAttribute("d", d);
+    });
+  }
+  new ResizeObserver(layoutLines).observe(tree);
+
+  function resetBits(upto){
+    [...kb, ...cb].forEach((d, i) => on(d, (i % 10) < upto));
+    [...pb, ...kb, ...cb].forEach(d => d.classList.remove("cur"));
+    $("calc").innerHTML = "";
+  }
+
+  function apply(n, a){
+    const nodes = { nRoot: 1, nSym: 2, nAsym: 3, nBlock: 4, nStream: 6 };
+    const lines = { lSym: 2, lAsym: 3, lBlock: 4, lStream: 6 };
+    body.classList.toggle("pan", n === 5 || n === 7);
+    body.classList.toggle("sum", n >= 8);
+    body.classList.toggle("s4", n >= 4);
+    body.classList.toggle("s6", n >= 6);
+    setOn({ pBlock: n => n === 5, pStream: n => n === 7, pSum: 8 }, n);
+    Object.keys(nodes).forEach(k => on($(k), n >= nodes[k]));
+    Object.keys(lines).forEach(k => on($(k), n >= lines[k]));
+    layoutLines();
+
+    pbar.classList.toggle("joined", false);
+    pg.forEach(g => g.classList.add("dim"));
+    cg.forEach(g => on(g, 1));
+    $("bkey").classList.remove("spin");
+    resetBits(10);
+
+    if (!a) return;
+    const lineFor = Object.keys(lines).find(k => lines[k] === n);
+    if (lineFor) {
+      const node = Object.keys(nodes).find(k => nodes[k] === n);
+      on($(node), 0); on($(lineFor), 0);
+      void $(lineFor).getBoundingClientRect();
+      requestAnimationFrame(() => { on($(lineFor), 1); later(950, () => on($(node), 1)); });
+    }
+
+    if (n === 5) {
+      pbar.classList.add("joined");
+      pg.forEach(g => g.classList.remove("dim"));
+      cg.forEach(g => on(g, 0));
+      const seq = [nx => later(1100, nx), nx => { pbar.classList.remove("joined"); later(1300, nx); }];
+      pg.forEach((g, i) => {
+        seq.push(nx => { g.classList.add("dim"); fly(g, $("bkey"), { size: "src", sink: true, dur: 1000 }, nx); });
+        seq.push(nx => { pulse($("bkey"), "spin"); later(500, nx); });
+        seq.push(nx => arrive($("bkey"), cg[i], { clone: cg[i], size: "dst", grow: true, dur: 1000 }, nx));
+        seq.push(nx => later(200, nx));
+      });
+      steps(seq);
+    } else if (n === 7) {
+      resetBits(0);
+      const seq = [nx => later(900, nx)];
+      P.forEach((_, i) => {
+        seq.push(nx => {
+          [...pb, ...kb, ...cb].forEach(d => d.classList.remove("cur"));
+          pb[i].classList.add("cur"); kb[i].classList.add("cur"); cb[i].classList.add("cur");
+          kb[i].classList.add("on", "ghost");
+          fly($("sgen").querySelector(".keyic"), kb[i], { clone: kb[i], size: "dst", grow: true, dur: 700 }, () => { kb[i].classList.remove("ghost"); nx(); });
+        });
+        seq.push(nx => {
+          $("calc").innerHTML = '<span class="a">' + P[i] + '</span> ⊕ <span class="b">' + K[i] + '</span> = <span class="c">' + C[i] + "</span>";
+          on(cb[i], 1); later(450, nx);
+        });
+      });
+      seq.push(() => { [...pb, ...kb, ...cb].forEach(d => d.classList.remove("cur")); $("calc").innerHTML = ""; });
+      steps(seq);
+    }
+  }
+
+  const dotsEl = $("dots");
+  for (let i = 0; i <= LAST; i++) { const d = document.createElement("span"); d.className = "dot"; dotsEl.appendChild(d); }
+  const dots = [...dotsEl.children];
+
+  function render(n, animate){
+    run++;
+    clearFlyers();
+    if (!animate) body.classList.add("instant");
+    body.classList.toggle("s-gone", n >= 1);
+    apply(n, animate);
+    $("narr").innerHTML = NARR[n];
+    dots.forEach((d, i) => { d.classList.toggle("done", i < n); d.classList.toggle("cur", i === n); });
+    $("prev").disabled = n === 0;
+    $("next").textContent = n === LAST ? "Restart" : "Next";
+    if (!animate) { void body.offsetWidth; requestAnimationFrame(() => body.classList.remove("instant")); }
+  }
+
+  function go(n){
+    if (n > LAST) n = 0;
+    if (n < 0) return;
+    const forward = n === step + 1;
+    step = n;
+    render(n, forward);
+  }
+
+  $("stage").addEventListener("click", () => go(step + 1));
+  $("next").addEventListener("click", e => { e.stopPropagation(); go(step + 1); });
+  $("prev").addEventListener("click", e => { e.stopPropagation(); go(step - 1); });
+  document.addEventListener("keydown", e => {
+    if (["ArrowRight", " ", "Enter", "PageDown"].includes(e.key)) { e.preventDefault(); go(step + 1); }
+    else if (["ArrowLeft", "PageUp", "Backspace"].includes(e.key)) { e.preventDefault(); go(step - 1); }
+    else if (e.key === "r" || e.key === "R" || e.key === "Home") { step = 0; render(0, false); }
+  });
+  mq.addEventListener("change", () => { if (typeof onLayout === "function") onLayout(); render(step, false); });
+  let rz = 0;
+  window.addEventListener("resize", () => { clearTimeout(rz); rz = setTimeout(() => { if (flyers.length) render(step, false); }, 150); });
+
+  if (typeof onLayout === "function") onLayout();
+  render(0, false);
+})();
+</script>

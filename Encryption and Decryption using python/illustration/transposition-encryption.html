@@ -1,0 +1,346 @@
+<title>Transposition Cipher Encryption</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Montserrat:wght@400;500;600;700;800&display=swap">
+<style>
+/* Layout: one-screen presenter stage that fits the viewport. Header, click-to-advance stage, narration bar. */
+:root{
+  --bg:#F4F7FB; --surface:#FFFFFF; --ink:#16202E; --muted:#5A6A7E; --line:#D9E1EB;
+  --teal:#0083A9; --teal-soft:#DDF0F6;
+  --purple:#93278F; --purple-soft:#F4E3F3;
+  --coral:#E0436B; --coral-soft:#FCE4EA;
+  --amber:#D98A00; --amber-soft:#FDF0D3;
+  --glow:rgba(147,39,143,.28);
+  --font:"Montserrat",system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;
+  --g:5px;
+  --t:min(calc((100vw - 160px) / 26 - 5px), 6.4vh, 46px);
+  --pt-big:clamp(22px, min(4.4vw, 9vh), 56px);
+  --pt-small:clamp(17px, min(2.5vw, 4.6vh), 34px);
+  --stack:clamp(8px, 2.4vh, 26px);
+}
+@media (prefers-color-scheme: dark){:root:not([data-theme="light"]){
+  --bg:#0F1621; --surface:#172231; --ink:#EAF0F7; --muted:#9AAABD; --line:#2A394C;
+  --teal:#3FC1DD; --teal-soft:#123444;
+  --purple:#D66BD2; --purple-soft:#3A1D3C;
+  --coral:#FF7093; --coral-soft:#43202B;
+  --amber:#FFB938; --amber-soft:#40311A;
+  --glow:rgba(214,107,210,.35); color-scheme:dark;
+}}
+:root[data-theme="dark"]{
+  --bg:#0F1621; --surface:#172231; --ink:#EAF0F7; --muted:#9AAABD; --line:#2A394C;
+  --teal:#3FC1DD; --teal-soft:#123444;
+  --purple:#D66BD2; --purple-soft:#3A1D3C;
+  --coral:#FF7093; --coral-soft:#43202B;
+  --amber:#FFB938; --amber-soft:#40311A;
+  --glow:rgba(214,107,210,.35); color-scheme:dark;
+}
+@media (max-width:760px){
+  :root{
+    --g:4px;
+    --t:min(calc((100vw - 32px - 12 * 4px) / 13), 5.4vh, 46px);
+    --pt-big:clamp(20px, min(7vw, 7vh), 44px);
+    --pt-small:clamp(15px, min(5.4vw, 4vh), 26px);
+  }
+}
+html,body{height:100%}
+body{
+  background:var(--bg); color:var(--ink); font-family:var(--font); font-size:16px;
+  display:flex; flex-direction:column; user-select:none; overflow:hidden;
+  padding-left:max(16px, env(safe-area-inset-left, 0px));
+  padding-right:max(16px, env(safe-area-inset-right, 0px));
+}
+*{box-sizing:border-box}
+.instant, .instant *{transition:none !important; animation-duration:0s !important; animation-delay:0s !important}
+
+header{display:flex; align-items:center; justify-content:space-between; gap:8px 16px; padding-block:clamp(8px,2vh,18px) 4px; flex-wrap:wrap}
+.eyebrow{font-size:clamp(10px,1.4vh,12px); font-weight:700; letter-spacing:.14em; text-transform:uppercase; color:var(--teal)}
+h1{margin:2px 0 0; font-size:clamp(20px, min(3vw, 4.6vh), 36px); font-weight:800; letter-spacing:-.01em}
+h1 span{color:var(--purple)}
+.legend{display:flex; gap:6px 14px; flex-wrap:wrap; font-size:13px; font-weight:600; color:var(--muted)}
+.legend i{display:inline-block; width:12px; height:12px; border-radius:3px; margin-right:6px; vertical-align:-1px}
+
+main{flex:1; min-height:0; display:flex; flex-direction:column; align-items:center; justify-content:safe center; gap:var(--stack); padding-block:8px; cursor:pointer; overflow-y:auto; overflow-x:hidden}
+
+.intro{max-width:720px; text-align:center}
+.intro p{font-size:clamp(17px, min(2vw, 3.4vh), 24px); line-height:1.5; color:var(--muted); margin:0; text-wrap:balance}
+.intro strong{color:var(--ink)}
+.intro .hint{margin-top:18px; font-size:14px; font-weight:600; color:var(--purple); letter-spacing:.04em}
+.s-gone .intro{display:none}
+.tag{font-size:clamp(10px,1.5vh,12px); font-weight:700; letter-spacing:.14em; text-transform:uppercase; padding:4px 12px; border-radius:999px; white-space:nowrap}
+.tag.plain{background:var(--teal-soft); color:var(--teal)}
+.tag.cipher{background:var(--coral-soft); color:var(--coral)}
+.tag.key{background:var(--purple-soft); color:var(--purple)}
+
+/* Transposition groups */
+:root{ --pt:min(calc((100vw - 140px) / 23.5), 7.4vh, 54px); --tg:calc(var(--pt) * .12) }
+@media (max-width:760px){ :root{ --pt:min(calc((100vw - 32px - 56px) / 10.6), 5.6vh, 44px) } }
+.board{display:none; flex-direction:column; align-items:center; gap:clamp(6px,1.4vh,12px); width:100%}
+.show-board .board{display:flex}
+.boardhead{display:flex; align-items:center; gap:8px 14px; flex-wrap:wrap; justify-content:center; min-height:30px}
+.gtag{visibility:hidden}
+.show-split .gtag{visibility:visible; animation:pop .45s cubic-bezier(.3,1.6,.5,1)}
+.lookup{font-weight:800; font-size:clamp(15px,2.2vh,18px); display:flex; gap:8px; align-items:center; opacity:0; transition:opacity .25s; flex-wrap:wrap; justify-content:center}
+.lookup.on{opacity:1}
+.lookup .m{color:var(--muted); font-weight:600}
+.lookup .k{color:var(--purple)} .lookup .p{color:var(--teal)} .lookup .c{color:var(--coral)}
+.groups{display:flex; flex-wrap:wrap; justify-content:center; gap:calc(var(--pt) * .6) var(--tg); max-width:100%; transition:column-gap 1s cubic-bezier(.6,0,.2,1)}
+.show-split .groups{column-gap:calc(var(--pt) * .5)}
+.group{display:flex; gap:var(--tg); padding:0; border:2px dashed transparent; border-radius:calc(var(--pt) * .28); transition:padding 1s cubic-bezier(.6,0,.2,1), border-color .6s .4s}
+.show-split .group{padding:calc(var(--pt) * .16); border-color:var(--line)}
+.tc{display:flex; flex-direction:column; align-items:center; gap:calc(var(--pt) * .14)}
+.pos{display:none; font-size:calc(var(--pt) * .3); font-weight:700; color:var(--muted); line-height:1; height:calc(var(--pt) * .34); align-items:end; transition:color .25s, transform .25s}
+.show-pos .pos{display:flex; animation:rise .5s both}
+.pos.hl{color:var(--purple); transform:scale(1.35)}
+.tile,.slot{position:relative; width:var(--pt); height:calc(var(--pt) * 1.15); border-radius:calc(var(--pt) * .2); display:grid; place-items:center; font-weight:700; font-size:calc(var(--pt) * .58); transition:box-shadow .25s, border-color .25s, transform .25s}
+.tile{border:2px solid transparent; opacity:0; transform:translateY(-18px)}
+.show-tiles .tile{animation:drop .5s cubic-bezier(.3,1.4,.5,1) forwards; animation-delay:calc(var(--i) * 45ms)}
+@keyframes drop{to{opacity:1; transform:none}}
+.tile.hl{border-color:var(--purple); box-shadow:0 0 0 5px var(--glow)}
+.kchip{display:none; place-items:center; min-width:calc(var(--pt) * .62); height:calc(var(--pt) * .62); padding:0 4px; border-radius:999px; background:var(--purple-soft); color:var(--purple); font-weight:800; font-size:calc(var(--pt) * .36); transition:box-shadow .25s, background .25s, color .25s}
+.show-key .kchip{display:grid; animation:pop .45s cubic-bezier(.3,1.6,.5,1) both; animation-delay:calc(var(--i) * 40ms)}
+.kchip.hl{background:var(--purple); color:#fff; box-shadow:0 0 0 4px var(--glow)}
+.slot{display:none; border:2px dashed var(--line); background:transparent}
+.show-slots .slot{display:grid; animation:rise .45s both; animation-delay:calc(var(--i) * 30ms)}
+.slot .lab{position:absolute; top:2px; left:4px; font-size:calc(var(--pt) * .22); font-weight:800; color:var(--purple); line-height:1}
+.slot.filled{border-style:solid; animation:pop .45s cubic-bezier(.3,1.6,.5,1)}
+.slot.hl{border-color:var(--purple); box-shadow:0 0 0 5px var(--glow)}
+@keyframes pop{0%{transform:scale(.4); opacity:0}100%{transform:none; opacity:1}}
+@keyframes rise{from{opacity:0; transform:translateY(20px)}to{opacity:1; transform:none}}
+.flyer{position:fixed; z-index:50; display:grid; place-items:center; font-weight:800; border-radius:8px; border:2px solid; pointer-events:none; transition:left 1.5s cubic-bezier(.55,0,.25,1), top 1.5s cubic-bezier(.55,0,.25,1), width 1.5s, height 1.5s, font-size 1.5s, box-shadow .3s, transform .3s}
+.flyer.lift{box-shadow:0 10px 28px var(--glow); transform:scale(1.12)}
+.rowtags{display:flex; justify-content:center}
+.rowtags .tag{display:none}
+.show-slots .rowtags .tag{display:inline-block}
+
+/* Result */
+.result{display:none; flex-direction:column; align-items:center; gap:8px; text-align:center; max-width:100%}
+.show-result .result{display:flex; animation:rise .6s both}
+.result .out{font-size:clamp(20px, min(3.6vw, 5.4vh), 46px); font-weight:800; letter-spacing:.08em; word-spacing:.3em; overflow-wrap:anywhere}
+.result .note{font-size:clamp(13px,1.9vh,15px); color:var(--muted); max-width:660px; line-height:1.45; margin:0}
+.result .note b{color:var(--purple)}
+.tile{background:var(--teal-soft); color:var(--teal)}
+.slot{color:var(--coral)}
+.slot.filled{background:var(--coral-soft); border-color:var(--coral)}
+.flyer{background:var(--coral-soft); color:var(--coral); border-color:var(--coral)}
+.result .out{color:var(--coral)}
+/* Narration bar */
+footer{display:flex; align-items:center; gap:10px 18px; padding-block:clamp(8px,1.6vh,14px) clamp(10px,2vh,18px); border-top:1px solid var(--line); flex-wrap:wrap}
+.narr{flex:1 1 320px; min-width:0; font-size:clamp(14px, min(1.6vw, 2.6vh), 19px); line-height:1.45; font-weight:500}
+.narr b{color:var(--purple)}
+.nav{display:flex; align-items:center; gap:12px; flex-wrap:wrap}
+.dots{display:flex; gap:5px; flex-wrap:wrap}
+.dot{width:8px; height:8px; border-radius:50%; background:var(--line); transition:background .3s, transform .3s}
+.dot.done{background:var(--teal)}
+.dot.cur{background:var(--purple); transform:scale(1.35)}
+button{font-family:var(--font); font-weight:700; font-size:14px; border-radius:10px; border:2px solid var(--line); background:var(--surface); color:var(--ink); padding:8px 14px; cursor:pointer}
+button.primary{background:var(--purple); border-color:var(--purple); color:#fff}
+button:focus-visible{outline:3px solid var(--teal); outline-offset:2px}
+button:disabled{opacity:.4; cursor:default}
+.keys{font-size:12px; color:var(--muted); font-weight:500}
+
+@media (max-width:760px){
+  .rowlab{display:none}
+  .alpha{grid-template-columns:auto}
+  .keys{display:none}
+  .legend{font-size:12px}
+  .nav{width:100%; justify-content:space-between}
+  .dots{flex:1}
+}
+@media (max-height:620px){ .legend{display:none} .eyebrow{display:none} }
+@media (prefers-reduced-motion:reduce){ *{transition-duration:.01s !important; animation-duration:.01s !important; animation-delay:0s !important} }
+</style>
+
+
+<header>
+  <div>
+    <div class="eyebrow">Data Security · WS3 Encryption · Encryption</div>
+    <h1>Transposition <span>Cipher</span></h1>
+  </div>
+  <div class="legend" aria-label="Colour key">
+    <span><i style="background:var(--teal)"></i>Plaintext</span>
+    <span><i style="background:var(--coral)"></i>Ciphertext</span>
+    <span><i style="background:var(--purple)"></i>Key</span>
+  </div>
+</header>
+
+<main id="stage" aria-live="polite">
+  <div class="intro">
+    <p>A <strong>transposition cipher</strong> keeps exactly the same letters but changes their <strong>order</strong>, following a <strong>key</strong>. A substitution cipher does the opposite: it changes the letters themselves.</p>
+    <div class="hint">Click anywhere or press → to begin</div>
+  </div>
+
+  <section class="board" id="board">
+    <div class="boardhead">
+      <span class="tag plain">Plaintext</span>
+      <span class="tag key gtag">Group size 5</span>
+      <div class="lookup" id="lookup"></div>
+    </div>
+    <div class="groups" id="groups"></div>
+    <div class="rowtags"><span class="tag cipher">Ciphertext</span></div>
+  </section>
+
+  <section class="result" id="result">
+    <span class="tag cipher">Ciphertext</span>
+    <div class="out">emeht esgsn ersid dae</div>
+    <p class="note">The letters are unchanged, only their order. Implemented correctly, these can be <b>very hard to decrypt without the key</b>.</p>
+  </section>
+</main>
+
+<footer>
+  <div class="narr" id="narr"></div>
+  <div class="nav">
+    <span class="keys">← → or click · R to restart</span>
+    <div class="dots" id="dots"></div>
+    <button id="prev" type="button" aria-label="Previous step">Back</button>
+    <button id="next" class="primary" type="button" aria-label="Next step">Next</button>
+  </div>
+</footer>
+
+<script>
+(function(){
+  const PLAIN = "themessengerisdead";
+  const KEYS = [[5,4,3,2,1],[3,1,5,2,4],[1,2,4,3,5],[3,2,1]];
+  const SIZE = 5;
+  const body = document.body;
+
+  const groupsEl = document.getElementById("groups");
+  const groups = [], ops = [];
+  let ti = 0;
+  KEYS.forEach((key, g) => {
+    const letters = PLAIN.slice(g * SIZE, g * SIZE + key.length);
+    const box = document.createElement("div");
+    box.className = "group";
+    const cells = [];
+    key.forEach((k, j) => {
+      const tc = document.createElement("div");
+      tc.className = "tc";
+      tc.innerHTML = '<div class="pos">' + (j + 1) + '</div><div class="tile">' + letters[j] + '</div><div class="kchip">' + k + '</div><div class="slot"><span class="lab">' + k + '</span><span class="v"></span></div>';
+      tc.querySelector(".tile").style.setProperty("--i", ti);
+      tc.querySelector(".kchip").style.setProperty("--i", ti);
+      tc.querySelector(".slot").style.setProperty("--i", ti);
+      ti++;
+      box.appendChild(tc);
+      cells.push({ pos: tc.querySelector(".pos"), tile: tc.querySelector(".tile"), chip: tc.querySelector(".kchip"), slot: tc.querySelector(".slot"), v: tc.querySelector(".v") });
+    });
+    groupsEl.appendChild(box);
+    groups.push({ letters, key, cells });
+    key.forEach((k, j) => ops.push({ g, j, k, ch: letters[k - 1] }));
+  });
+
+  const N_LET = 5, RESULT = N_LET + ops.length, LAST = RESULT;
+  const words = groups.map(g => g.letters);
+  const narr = [
+    "A <b>transposition cipher</b> keeps the same letters but rearranges their <b>order</b> according to a <b>key</b>. Compare substitution, which replaces the letters.",
+    "This is the plaintext <b>the messenger is dead</b>, written in lowercase with the spaces removed. Case is ignored throughout.",
+    "First, split the message into <b>groups of 5</b>: <b>" + words.join(" ") + "</b>. The final group is shorter, with only 3 letters.",
+    "The <b>key</b> gives one digit sequence per group: <b>54321</b>, <b>31524</b>, <b>12435</b> and <b>321</b> for the short group. The small numbers show each letter's <b>position</b> in its group.",
+    "These empty boxes will hold the <b>ciphertext</b>. Each slot is labelled with its key digit, which names the position of the plaintext letter it takes."
+  ];
+  ops.forEach((o, i) => narr.push("Group " + (o.g + 1) + ", slot " + (o.j + 1) + ": the key digit is <b>" + o.k + "</b>, so take the letter in position " + o.k + " of <b>" + words[o.g] + "</b>, which is <b>" + o.ch + "</b>."));
+  narr.push("Ciphertext complete: <b>emeht esgsn ersid dae</b>. Every letter is still there, only the <b>order</b> has changed.");
+
+  const dotsEl = document.getElementById("dots");
+  for (let i = 0; i <= LAST; i++) { const d = document.createElement("span"); d.className = "dot"; dotsEl.appendChild(d); }
+  const dots = [...dotsEl.children];
+
+  const lookup = document.getElementById("lookup");
+  let step = 0, run = 0, flyer = null;
+
+  const cell = o => groups[o.g].cells[o.j];
+  const srcCell = o => groups[o.g].cells[o.k - 1];
+  function clearHl(){
+    document.querySelectorAll(".hl").forEach(t => t.classList.remove("hl"));
+    lookup.classList.remove("on");
+    if (flyer) { flyer.remove(); flyer = null; }
+  }
+  function fill(o){ const c = cell(o); c.v.textContent = o.ch; c.slot.classList.add("filled"); }
+  function unfill(o){ const c = cell(o); c.v.textContent = ""; c.slot.classList.remove("filled"); }
+  function highlight(o){
+    const c = cell(o), s = srcCell(o);
+    c.slot.classList.add("hl"); c.chip.classList.add("hl");
+    s.tile.classList.add("hl"); s.pos.classList.add("hl");
+    lookup.innerHTML = '<span class="m">slot</span> ' + (o.j + 1) + ' <span class="m">takes letter</span> <span class="k">' + o.k + '</span> <span class="m">→</span> <span class="c">' + o.ch + '</span>';
+    lookup.classList.add("on");
+  }
+
+  function render(n, animate){
+    run++;
+    clearHl();
+    if (!animate) body.classList.add("instant");
+    body.classList.toggle("s-gone", n >= 1);
+    body.classList.toggle("show-board", n >= 1);
+    body.classList.toggle("show-tiles", n >= 1);
+    body.classList.toggle("show-split", n >= 2);
+    body.classList.toggle("show-key", n >= 3);
+    body.classList.toggle("show-pos", n >= 3);
+    body.classList.toggle("show-slots", n >= 4);
+    body.classList.toggle("show-result", n >= RESULT);
+
+    const cur = n >= N_LET && n < RESULT ? n - N_LET : -1;
+    const done = Math.max(0, Math.min(ops.length, n - (N_LET - 1)));
+    const anim = animate ? cur : -1;
+    ops.forEach((o, i) => {
+      if (i < done && i !== anim) { if (!cell(o).slot.classList.contains("filled")) fill(o); }
+      else unfill(o);
+    });
+
+    document.getElementById("narr").innerHTML = narr[n];
+    dots.forEach((d, i) => { d.classList.toggle("done", i < n); d.classList.toggle("cur", i === n); });
+    document.getElementById("prev").disabled = n === 0;
+    document.getElementById("next").textContent = n === LAST ? "Restart" : "Next";
+
+    if (!animate) { void body.offsetWidth; requestAnimationFrame(() => body.classList.remove("instant")); }
+    if (anim >= 0) moveLetter(ops[anim], run);
+    else if (cur >= 0) highlight(ops[cur]);
+  }
+
+  function moveLetter(o, token){
+    highlight(o);
+    const reduce = matchMedia("(prefers-reduced-motion: reduce)").matches;
+    setTimeout(() => {
+      if (token !== run) return;
+      const from = srcCell(o).tile.getBoundingClientRect();
+      const to = cell(o).slot.getBoundingClientRect();
+      if (reduce || !from.width || !to.width) { fill(o); return; }
+      const f = document.createElement("div");
+      f.className = "flyer";
+      f.textContent = o.ch;
+      f.style.cssText = "left:" + from.left + "px;top:" + from.top + "px;width:" + from.width + "px;height:" + from.height + "px;font-size:" + (from.width * .58) + "px";
+      document.body.appendChild(f);
+      flyer = f;
+      void f.offsetWidth;
+      f.classList.add("lift");
+      setTimeout(() => {
+        if (token !== run) return;
+        f.style.cssText += ";left:" + to.left + "px;top:" + to.top + "px;width:" + to.width + "px;height:" + to.height + "px";
+      }, 350);
+      setTimeout(() => {
+        if (token !== run) return;
+        fill(o);
+        f.remove(); if (flyer === f) flyer = null;
+      }, 350 + 1500);
+    }, 700);
+  }
+
+  function go(n){
+    if (n > LAST) n = 0;
+    if (n < 0) return;
+    const forward = n === step + 1;
+    step = n;
+    render(n, forward);
+  }
+
+  document.getElementById("stage").addEventListener("click", () => go(step + 1));
+  document.getElementById("next").addEventListener("click", e => { e.stopPropagation(); go(step + 1); });
+  document.getElementById("prev").addEventListener("click", e => { e.stopPropagation(); go(step - 1); });
+  document.addEventListener("keydown", e => {
+    if (["ArrowRight", " ", "Enter", "PageDown"].includes(e.key)) { e.preventDefault(); go(step + 1); }
+    else if (["ArrowLeft", "PageUp", "Backspace"].includes(e.key)) { e.preventDefault(); go(step - 1); }
+    else if (e.key === "r" || e.key === "R" || e.key === "Home") { step = 0; render(0, false); }
+  });
+  window.addEventListener("resize", () => { if (flyer) render(step, false); });
+
+  render(0, false);
+})();
+</script>

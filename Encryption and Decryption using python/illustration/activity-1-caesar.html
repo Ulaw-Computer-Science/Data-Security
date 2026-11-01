@@ -1,0 +1,492 @@
+<title>Caesar Cipher Activity</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Montserrat:wght@400;500;600;700;800&display=swap">
+<style>
+/* Layout: one-screen presenter stage that fits the viewport. Header, click-to-advance stage, narration bar. */
+:root{
+  --bg:#F4F7FB; --surface:#FFFFFF; --ink:#16202E; --muted:#5A6A7E; --line:#D9E1EB;
+  --teal:#0083A9; --teal-soft:#DDF0F6;
+  --purple:#93278F; --purple-soft:#F4E3F3;
+  --coral:#E0436B; --coral-soft:#FCE4EA;
+  --amber:#D98A00; --amber-soft:#FDF0D3;
+  --glow:rgba(147,39,143,.28);
+  --font:"Montserrat",system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;
+  --g:5px;
+  --t:min(calc((100vw - 160px) / 26 - 5px), 6.4vh, 46px);
+  --pt-big:clamp(22px, min(4.4vw, 9vh), 56px);
+  --pt-small:clamp(17px, min(2.5vw, 4.6vh), 34px);
+  --stack:clamp(8px, 2.4vh, 26px);
+}
+@media (prefers-color-scheme: dark){:root:not([data-theme="light"]){
+  --bg:#0F1621; --surface:#172231; --ink:#EAF0F7; --muted:#9AAABD; --line:#2A394C;
+  --teal:#3FC1DD; --teal-soft:#123444;
+  --purple:#D66BD2; --purple-soft:#3A1D3C;
+  --coral:#FF7093; --coral-soft:#43202B;
+  --amber:#FFB938; --amber-soft:#40311A;
+  --glow:rgba(214,107,210,.35); color-scheme:dark;
+}}
+:root[data-theme="dark"]{
+  --bg:#0F1621; --surface:#172231; --ink:#EAF0F7; --muted:#9AAABD; --line:#2A394C;
+  --teal:#3FC1DD; --teal-soft:#123444;
+  --purple:#D66BD2; --purple-soft:#3A1D3C;
+  --coral:#FF7093; --coral-soft:#43202B;
+  --amber:#FFB938; --amber-soft:#40311A;
+  --glow:rgba(214,107,210,.35); color-scheme:dark;
+}
+@media (max-width:760px){
+  :root{
+    --g:4px;
+    --t:min(calc((100vw - 32px - 12 * 4px) / 13), 5.4vh, 46px);
+    --pt-big:clamp(20px, min(7vw, 7vh), 44px);
+    --pt-small:clamp(15px, min(5.4vw, 4vh), 26px);
+  }
+}
+html,body{height:100%}
+body{
+  background:var(--bg); color:var(--ink); font-family:var(--font); font-size:16px;
+  display:flex; flex-direction:column; user-select:none; overflow:hidden;
+  padding-left:max(16px, env(safe-area-inset-left, 0px));
+  padding-right:max(16px, env(safe-area-inset-right, 0px));
+}
+*{box-sizing:border-box}
+.instant, .instant *{transition:none !important; animation-duration:0s !important; animation-delay:0s !important}
+
+header{display:flex; align-items:center; justify-content:space-between; gap:8px 16px; padding-block:clamp(8px,2vh,18px) 4px; flex-wrap:wrap}
+.eyebrow{font-size:clamp(10px,1.4vh,12px); font-weight:700; letter-spacing:.14em; text-transform:uppercase; color:var(--teal)}
+h1{margin:2px 0 0; font-size:clamp(20px, min(3vw, 4.6vh), 36px); font-weight:800; letter-spacing:-.01em}
+h1 span{color:var(--purple)}
+.legend{display:flex; gap:6px 14px; flex-wrap:wrap; font-size:13px; font-weight:600; color:var(--muted)}
+.legend i{display:inline-block; width:12px; height:12px; border-radius:3px; margin-right:6px; vertical-align:-1px}
+
+main{flex:1; min-height:0; display:flex; flex-direction:column; align-items:center; justify-content:safe center; gap:var(--stack); padding-block:8px; cursor:pointer; overflow-y:auto; overflow-x:hidden}
+
+.intro{max-width:720px; text-align:center}
+.intro p{font-size:clamp(17px, min(2vw, 3.4vh), 24px); line-height:1.5; color:var(--muted); margin:0; text-wrap:balance}
+.intro strong{color:var(--ink)}
+.intro .hint{margin-top:18px; font-size:14px; font-weight:600; color:var(--purple); letter-spacing:.04em}
+.s-gone .intro{display:none}
+.tag{font-size:clamp(10px,1.5vh,12px); font-weight:700; letter-spacing:.14em; text-transform:uppercase; padding:4px 12px; border-radius:999px; white-space:nowrap}
+.tag.plain{background:var(--teal-soft); color:var(--teal)}
+.tag.cipher{background:var(--coral-soft); color:var(--coral)}
+.tag.key{background:var(--purple-soft); color:var(--purple)}
+
+/* Ciphertext block with plaintext slots */
+.msg{display:flex; flex-direction:column; align-items:center; gap:clamp(6px,1.4vh,12px); width:100%}
+.msg[hidden]{display:none}
+.words{--pt:var(--pt-big); display:flex; flex-wrap:wrap; justify-content:center; gap:calc(var(--pt) * .6) calc(var(--pt) * .7); max-width:100%}
+.raised .words{--pt:var(--pt-small); gap:8px calc(var(--pt) * .7)}
+.word{display:flex; gap:calc(var(--pt) * .1)}
+.col{display:flex; flex-direction:column; gap:calc(var(--pt) * .18); align-items:center; transition:transform .3s}
+.src,.slot{width:var(--pt); height:calc(var(--pt) * 1.15); border-radius:calc(var(--pt) * .2); display:grid; place-items:center; font-weight:700; font-size:calc(var(--pt) * .58); transition:width .8s cubic-bezier(.6,0,.2,1), height .8s cubic-bezier(.6,0,.2,1), font-size .8s cubic-bezier(.6,0,.2,1), box-shadow .25s, border-color .25s}
+.src{background:var(--coral-soft); color:var(--coral); border:2px solid transparent; opacity:0; transform:translateY(-18px)}
+.show-src .src{animation:drop .5s cubic-bezier(.3,1.4,.5,1) forwards; animation-delay:calc(var(--i) * 45ms)}
+@keyframes drop{to{opacity:1; transform:none}}
+.slot{display:none; border:2px dashed var(--line); color:var(--teal); background:transparent}
+.show-slots .slot{display:grid}
+.slot.filled{background:var(--teal-soft); border:2px solid var(--teal); animation:pop .45s cubic-bezier(.3,1.6,.5,1)}
+.slot.filled.wrap{background:var(--amber-soft); border-color:var(--amber); color:var(--amber)}
+@keyframes pop{0%{transform:scale(.4); opacity:0}100%{transform:none; opacity:1}}
+.col.active{transform:translateY(-4px)}
+.col.active .src{border-color:var(--purple); box-shadow:0 0 0 5px var(--glow)}
+#ptag{display:none}
+.show-slots #ptag{display:inline-block}
+
+/* Key table */
+.keybox{display:none; flex-direction:column; align-items:center; gap:clamp(6px,1.6vh,14px); width:100%}
+.show-alpha .keybox{display:flex; animation:rise .6s .2s both}
+@keyframes rise{from{opacity:0; transform:translateY(20px)}to{opacity:1; transform:none}}
+.keyhead{display:flex; align-items:center; gap:8px 14px; flex-wrap:wrap; justify-content:center; min-height:30px}
+.keytag{font-size:clamp(12px,1.8vh,15px); padding:6px 16px}
+.readup{display:none; align-items:center; gap:6px}
+.readup svg{width:14px; height:14px}
+.show-up .readup{display:inline-flex; animation:pop .45s cubic-bezier(.3,1.6,.5,1)}
+.lookup{font-weight:800; font-size:clamp(15px,2.2vh,18px); display:flex; gap:10px; align-items:center; opacity:0; transition:opacity .25s}
+.lookup.on{opacity:1}
+.lookup .a{color:var(--coral)} .lookup .b{color:var(--teal)} .lookup .arr{color:var(--muted); font-weight:600; font-size:.8em}
+.alpha{display:grid; grid-template-columns:auto auto; gap:clamp(3px,.8vh,8px) 12px; align-items:center; max-width:100%}
+.alpha .seg-gap{grid-column:1 / -1; height:clamp(4px,1vh,10px)}
+.rowlab{font-size:11px; font-weight:700; letter-spacing:.12em; text-transform:uppercase; text-align:right}
+.rowlab.p{color:var(--teal)} .rowlab.c{color:var(--coral)} .rowlab.u{color:var(--purple); visibility:hidden}
+.show-up .rowlab.u{visibility:visible}
+.arow{display:flex; gap:var(--g)}
+.atile{width:var(--t); height:calc(var(--t) * 1.18); flex:none; border-radius:calc(var(--t) * .18); display:grid; place-items:center; font-weight:700; font-size:calc(var(--t) * .52); transition:box-shadow .25s, transform .25s}
+.plainrow .atile{background:var(--teal-soft); color:var(--teal); opacity:0; transform:translateY(10px)}
+.show-alpha .plainrow .atile{animation:drop .4s ease-out forwards; animation-delay:calc(.3s + var(--i) * 30ms)}
+.cipherrow .atile{background:var(--coral-soft); color:var(--coral)}
+.cipherrow{opacity:0}
+.show-alpha .cipherrow{animation:rise .6s 1.2s both}
+.arow .atile.wrap{background:var(--amber-soft); color:var(--amber)}
+.atile.hl{box-shadow:0 0 0 3px var(--purple)}
+.uprow .up{width:var(--t); height:calc(var(--t) * .5); flex:none; display:grid; place-items:center; color:var(--purple); opacity:0; transform:translateY(8px)}
+.show-up .uprow .up{animation:drop .4s ease-out forwards; animation-delay:calc(var(--i) * 25ms)}
+.up svg{height:100%; width:auto; opacity:.4; transition:opacity .25s, transform .25s}
+.up.hl svg{opacity:1; transform:scale(1.3)}
+
+.flyer{position:fixed; z-index:50; display:grid; place-items:center; font-weight:800; border-radius:8px; background:var(--teal-soft); color:var(--teal); border:2px solid var(--teal); pointer-events:none; transition:left 1.5s cubic-bezier(.55,0,.25,1), top 1.5s cubic-bezier(.55,0,.25,1), width 1.5s, height 1.5s, font-size 1.5s, box-shadow .3s, transform .3s}
+.flyer.wrap{background:var(--amber-soft); color:var(--amber); border-color:var(--amber)}
+.flyer.lift{box-shadow:0 10px 28px var(--glow); transform:scale(1.12)}
+
+/* Your turn card */
+.tryit{display:none; align-items:center; gap:12px clamp(14px,2.4vw,26px); padding:clamp(10px,2vh,22px) clamp(16px,2.6vw,30px); border-radius:18px; background:var(--surface); border:2px solid var(--purple); box-shadow:0 10px 30px var(--glow); max-width:720px; width:100%; cursor:default}
+.show-try .tryit{display:flex; animation:pop .55s cubic-bezier(.3,1.5,.5,1)}
+.tryit .ico{flex:none; width:clamp(40px,7vh,64px); height:clamp(40px,7vh,64px); border-radius:50%; background:var(--purple-soft); color:var(--purple); display:grid; place-items:center}
+.tryit .ico svg{width:58%; height:58%}
+.tryit .txt{flex:1; min-width:0}
+.tryit h2{margin:0; font-size:clamp(20px, min(3vw, 4.4vh), 34px); font-weight:800; color:var(--purple)}
+.tryit p{margin:4px 0 0; color:var(--muted); font-size:clamp(13px,2vh,16px); line-height:1.4}
+.timer{display:flex; flex-direction:column; align-items:center; gap:6px; flex:none}
+.clock{font-size:clamp(20px,3.6vh,30px); font-weight:800; font-variant-numeric:tabular-nums; color:var(--ink)}
+.clock.up{color:var(--amber)}
+
+/* Result */
+.result{display:none; flex-direction:column; align-items:center; gap:8px; text-align:center; max-width:100%}
+.show-result .result{display:flex; animation:rise .6s both}
+.result .pt{font-size:clamp(22px, min(4vw, 6vh), 52px); font-weight:800; letter-spacing:.06em; color:var(--teal); word-spacing:.25em; overflow-wrap:anywhere}
+.result .note,.bnote{font-size:clamp(13px,1.9vh,15px); color:var(--muted); max-width:660px; line-height:1.45; margin:0; text-align:center}
+.result .note b,.bnote b{color:var(--purple)}
+
+/* Brute force */
+.brute{display:none; flex-direction:column; align-items:center; gap:clamp(8px,1.8vh,16px); width:100%; max-width:920px}
+.show-brute .brute{display:flex; animation:rise .5s both}
+.facts{display:flex; gap:10px 14px; flex-wrap:wrap; justify-content:center; align-items:center}
+.fact{display:flex; align-items:center; gap:8px; padding:6px 14px; border-radius:12px; background:var(--surface); border:1px solid var(--line); font-weight:600; font-size:clamp(13px,1.9vh,16px)}
+.fact svg{width:18px; height:18px; flex:none}
+.fact .k{color:var(--teal)} .fact .q{color:var(--purple)}
+.fact .cw{color:var(--coral); font-weight:800; letter-spacing:.1em}
+.bgrid{display:grid; grid-template-columns:repeat(5, minmax(0,1fr)); gap:clamp(4px,1vh,8px); width:100%}
+.bc{display:flex; justify-content:space-between; align-items:baseline; gap:6px; padding:clamp(3px,.8vh,8px) clamp(8px,1vw,12px); border-radius:10px; background:var(--surface); border:2px solid var(--line); opacity:0; transform:translateY(-10px); transition:border-color .4s, background .4s, box-shadow .4s}
+.bc span{font-size:clamp(11px,1.6vh,13px); font-weight:600; color:var(--muted); white-space:nowrap}
+.bc b{font-size:clamp(15px, min(2vw, 3.2vh), 24px); color:var(--teal); letter-spacing:.08em; transition:color .4s}
+.show-brute .bc{animation:drop .35s ease-out forwards; animation-delay:calc(.5s + var(--i) * 70ms)}
+.show-found .bc:not(.hit) b{color:var(--muted)}
+.show-found .bc.hit{border-color:var(--purple); background:var(--purple-soft); box-shadow:0 0 0 4px var(--glow)}
+.show-found .bc.hit b,.show-found .bc.hit span{color:var(--purple)}
+.bnote{visibility:hidden}
+.show-found .bnote{visibility:visible; animation:rise .5s .3s both}
+
+@media (max-width:760px){
+  .tryit{flex-wrap:wrap; justify-content:center; text-align:center}
+  .bgrid{grid-template-columns:repeat(3, minmax(0,1fr))}
+}
+/* Narration bar */
+footer{display:flex; align-items:center; gap:10px 18px; padding-block:clamp(8px,1.6vh,14px) clamp(10px,2vh,18px); border-top:1px solid var(--line); flex-wrap:wrap}
+.narr{flex:1 1 320px; min-width:0; font-size:clamp(14px, min(1.6vw, 2.6vh), 19px); line-height:1.45; font-weight:500}
+.narr b{color:var(--purple)}
+.nav{display:flex; align-items:center; gap:12px; flex-wrap:wrap}
+.dots{display:flex; gap:5px; flex-wrap:wrap}
+.dot{width:8px; height:8px; border-radius:50%; background:var(--line); transition:background .3s, transform .3s}
+.dot.done{background:var(--teal)}
+.dot.cur{background:var(--purple); transform:scale(1.35)}
+button{font-family:var(--font); font-weight:700; font-size:14px; border-radius:10px; border:2px solid var(--line); background:var(--surface); color:var(--ink); padding:8px 14px; cursor:pointer}
+button.primary{background:var(--purple); border-color:var(--purple); color:#fff}
+button:focus-visible{outline:3px solid var(--teal); outline-offset:2px}
+button:disabled{opacity:.4; cursor:default}
+.keys{font-size:12px; color:var(--muted); font-weight:500}
+
+@media (max-width:760px){
+  .rowlab{display:none}
+  .alpha{grid-template-columns:auto}
+  .keys{display:none}
+  .legend{font-size:12px}
+  .nav{width:100%; justify-content:space-between}
+  .dots{flex:1}
+}
+@media (max-height:620px){ .legend{display:none} .eyebrow{display:none} }
+@media (prefers-reduced-motion:reduce){ *{transition-duration:.01s !important; animation-duration:.01s !important; animation-delay:0s !important} }
+</style>
+
+
+<header>
+  <div>
+    <div class="eyebrow">Data Security · WS3 Encryption · Caesar decryption</div>
+    <h1>Activity <span>1</span></h1>
+  </div>
+  <div class="legend" aria-label="Colour key">
+    <span><i style="background:var(--teal)"></i>Plaintext</span>
+    <span><i style="background:var(--coral)"></i>Ciphertext</span>
+    <span><i style="background:var(--amber)"></i>Wrap-around</span>
+    <span><i style="background:var(--purple)"></i>Key</span>
+  </div>
+</header>
+
+<main id="stage" aria-live="polite">
+  <div class="intro">
+    <p>We know <strong>Caesar's cipher</strong> is being used and the key is <strong>shift by 3</strong>. Can we recover the message?</p>
+    <div class="hint">Click anywhere or press → to begin</div>
+  </div>
+
+  <section class="msg" id="msg" hidden>
+    <span class="tag cipher">Ciphertext</span>
+    <div class="words" id="words"></div>
+    <span class="tag plain" id="ptag">Plaintext</span>
+  </section>
+
+  <section class="tryit" id="tryit">
+    <div class="ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="7" r="4"/><path d="M4 21c0-4.4 3.6-8 8-8s8 3.6 8 8"/></svg></div>
+    <div class="txt">
+      <h2>Try it now</h2>
+      <p>Decrypt the message on paper using the key table. Find each letter in the Cipher row and write down the letter above it.</p>
+    </div>
+    <div class="timer">
+      <div class="clock" id="clock">2:00</div>
+      <button id="tbtn" type="button">Start timer</button>
+    </div>
+  </section>
+
+  <section class="keybox" id="keybox">
+    <div class="keyhead">
+      <span class="tag key keytag">Key · shift by 3</span>
+      <span class="tag key keytag readup"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M8 14V2M3 7l5-5 5 5"/></svg>Decrypt · read upwards</span>
+      <div class="lookup" id="lookup"><span class="a" id="la">W</span><span class="arr">becomes</span><span class="b" id="lb">t</span></div>
+    </div>
+    <div class="alpha" id="alpha"></div>
+  </section>
+
+  <section class="result" id="result">
+    <span class="tag plain">Plaintext</span>
+    <div class="pt">the ships arrive on monday</div>
+    <p class="note">Holding the key, we simply <b>shift back by 3</b>. Decryption with the key is quick and certain.</p>
+  </section>
+
+  <section class="brute" id="brute">
+    <div class="facts">
+      <span class="fact"><svg class="k" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M4 12.5l5 5L20 6.5"/></svg>Known: it is a shift cipher</span>
+      <span class="fact"><svg class="q" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="8" cy="12" r="4"/><path d="M12 12h9M18 12v3M21 12v2"/></svg>Unknown: the shift <b class="q">&nbsp;n</b></span>
+      <span class="fact">First word <span class="cw">WKH</span></span>
+    </div>
+    <div class="bgrid" id="bgrid"></div>
+    <p class="bnote">Only <b>n = 3</b> produces a real word. There are only <b>25 possible keys</b>, so the keyspace is tiny and trivially brute-forced. A modern 128-bit key has <b>2<sup>128</sup></b> (about 3.4 × 10<sup>38</sup>) possibilities.</p>
+  </section>
+</main>
+
+<footer>
+  <div class="narr" id="narr"></div>
+  <div class="nav">
+    <span class="keys">← → or click · R to restart</span>
+    <div class="dots" id="dots"></div>
+    <button id="prev" type="button" aria-label="Previous step">Back</button>
+    <button id="next" class="primary" type="button" aria-label="Next step">Next</button>
+  </div>
+</footer>
+
+<script>
+(function(){
+  const CIPHER = "WKH VKLSV DUULYH RQ PRQGDB";
+  const SHIFT = 3;
+  const ABC = "abcdefghijklmnopqrstuvwxyz";
+  const words = CIPHER.split(" ");
+  const pidx = C => (ABC.indexOf(C.toLowerCase()) - SHIFT + 26) % 26;
+  const dec = C => ABC[pidx(C)];
+  const decN = (w, n) => [...w.toLowerCase()].map(c => ABC[(ABC.indexOf(c) - n + 26) % 26]).join("");
+  const body = document.body;
+  const mq = window.matchMedia("(max-width: 760px)");
+  const UP_SVG = '<svg viewBox="0 0 12 16" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M6 15V2M1.5 6.5L6 2l4.5 4.5"/></svg>';
+
+  const wordsEl = document.getElementById("words");
+  const cols = [];
+  let gi = 0;
+  words.forEach((w, wi) => {
+    const wd = document.createElement("div");
+    wd.className = "word";
+    [...w].forEach(ch => {
+      const col = document.createElement("div");
+      col.className = "col";
+      col.innerHTML = '<div class="src">' + ch + '</div><div class="slot"></div>';
+      col.querySelector(".src").style.setProperty("--i", gi++);
+      wd.appendChild(col);
+      cols.push({ col, ch, wi, s: col.querySelector(".slot") });
+    });
+    wordsEl.appendChild(wd);
+  });
+
+  const alpha = document.getElementById("alpha");
+  let ptiles = [], stiles = [], ups = [];
+
+  function buildAlpha(){
+    const segs = mq.matches ? 2 : 1;
+    const per = 26 / segs;
+    alpha.innerHTML = "";
+    ptiles = []; stiles = []; ups = [];
+    for (let s = 0; s < segs; s++) {
+      const start = s * per;
+      if (s > 0) { const gap = document.createElement("div"); gap.className = "seg-gap"; alpha.appendChild(gap); }
+      const lp = document.createElement("div"); lp.className = "rowlab p"; lp.textContent = "Plain";
+      const prow = document.createElement("div"); prow.className = "arow plainrow";
+      const lu = document.createElement("div"); lu.className = "rowlab u"; lu.textContent = "Read up";
+      const urow = document.createElement("div"); urow.className = "arow uprow";
+      const lc = document.createElement("div"); lc.className = "rowlab c"; lc.textContent = "Cipher";
+      const crow = document.createElement("div"); crow.className = "arow cipherrow";
+      for (let i = start; i < start + per; i++) {
+        const wrap = i >= 26 - SHIFT ? " wrap" : "";
+        const p = document.createElement("div");
+        p.className = "atile" + wrap; p.style.setProperty("--i", i); p.textContent = ABC[i];
+        prow.appendChild(p); ptiles[i] = p;
+        const u = document.createElement("div");
+        u.className = "up"; u.style.setProperty("--i", i); u.innerHTML = UP_SVG;
+        urow.appendChild(u); ups[i] = u;
+        const c = document.createElement("div");
+        c.className = "atile" + wrap; c.textContent = ABC[(i + SHIFT) % 26].toUpperCase();
+        crow.appendChild(c); stiles[i] = c;
+      }
+      alpha.append(lp, prow, lu, urow, lc, crow);
+    }
+  }
+
+  const bgrid = document.getElementById("bgrid");
+  for (let n = 1; n <= 25; n++) {
+    const c = document.createElement("div");
+    c.className = "bc" + (n === SHIFT ? " hit" : "");
+    c.style.setProperty("--i", n - 1);
+    c.innerHTML = "<span>n = " + n + "</span><b>" + decN(words[0], n) + "</b>";
+    bgrid.appendChild(c);
+  }
+
+  const N_DEC = 5, RESULT = N_DEC + cols.length, BRUTE = RESULT + 1, LAST = BRUTE + 1;
+  const narr = [
+    "We know <b>Caesar's cipher</b> is being used and the key is <b>shift by 3</b>. Can we recover the message?",
+    "This is the intercepted <b>ciphertext</b>. On its own it is unreadable.",
+    "Here is the key table. The top row is the <b>plain alphabet</b>. The row beneath is already shifted by 3, so <b>a</b> sits above <b>D</b>, and <b>x, y, z</b> wrap round to <b>A, B, C</b>.",
+    "To decrypt, find the letter in the <b>Cipher</b> row and read the letter above it. This is the same as <b>shifting back by 3</b>. Each ciphertext letter now has an empty slot for its plaintext.",
+    "<b>Your turn.</b> Use the key table to decrypt the message yourself before we reveal it."
+  ];
+  cols.forEach((c, i) => {
+    const p = dec(c.ch);
+    const wrap = pidx(c.ch) >= 26 - SHIFT ? " It wraps round, so <b>" + c.ch + "</b> goes back to the end of the alphabet." : "";
+    narr.push("Letter " + (i + 1) + " of " + cols.length + " (word <b>" + words[c.wi] + "</b>): find <b>" + c.ch + "</b> in the Cipher row. The letter above it is <b>" + p + "</b>, so <b>" + c.ch + "</b> becomes <b>" + p + "</b>." + wrap);
+  });
+  narr.push("Message recovered: <b>the ships arrive on monday</b>. With the key, decryption is immediate.");
+  narr.push("Now suppose an attacker knows it is a <b>shift cipher</b> but not the shift <b>n</b>. They simply try every shift on the first word, <b>WKH</b>.");
+  narr.push("Only <b>n = 3</b> gives a real word: <b>the</b>. There are just <b>25 possible keys</b>, so the keyspace is tiny and the cipher falls to <b>brute force</b> in seconds. Key strength depends on keyspace size: a modern 128-bit key has <b>2<sup>128</sup></b> possibilities, far beyond any exhaustive search.");
+
+  const dotsEl = document.getElementById("dots");
+  for (let i = 0; i <= LAST; i++) { const d = document.createElement("span"); d.className = "dot"; dotsEl.appendChild(d); }
+  const dots = [...dotsEl.children];
+
+  const lookup = document.getElementById("lookup");
+  const la = document.getElementById("la"), lb = document.getElementById("lb");
+  let step = 0, run = 0, flyer = null;
+
+  const clock = document.getElementById("clock"), tbtn = document.getElementById("tbtn");
+  let remain = 120, ticking = null;
+  function showClock(){ clock.textContent = Math.floor(remain / 60) + ":" + String(remain % 60).padStart(2, "0"); clock.classList.toggle("up", remain === 0); }
+  function stopTimer(){ if (ticking) { clearInterval(ticking); ticking = null; } }
+  function resetTimer(){ stopTimer(); remain = 120; showClock(); tbtn.textContent = "Start timer"; }
+  tbtn.addEventListener("click", e => {
+    e.stopPropagation();
+    if (remain === 0) { resetTimer(); return; }
+    if (ticking) { stopTimer(); tbtn.textContent = "Resume"; return; }
+    tbtn.textContent = "Pause";
+    ticking = setInterval(() => {
+      remain = Math.max(0, remain - 1);
+      showClock();
+      if (remain === 0) { stopTimer(); clock.textContent = "Time's up"; tbtn.textContent = "Reset"; }
+    }, 1000);
+  });
+
+  function clearHl(){
+    document.querySelectorAll(".atile.hl, .up.hl").forEach(t => t.classList.remove("hl"));
+    cols.forEach(c => c.col.classList.remove("active"));
+    lookup.classList.remove("on");
+    if (flyer) { flyer.remove(); flyer = null; }
+  }
+  function fill(c){ c.s.textContent = dec(c.ch); c.s.classList.add("filled"); c.s.classList.toggle("wrap", pidx(c.ch) >= 26 - SHIFT); }
+  function unfill(c){ c.s.textContent = ""; c.s.classList.remove("filled", "wrap"); }
+  function highlight(c){
+    const idx = pidx(c.ch);
+    c.col.classList.add("active");
+    stiles[idx].classList.add("hl");
+    ups[idx].classList.add("hl");
+    ptiles[idx].classList.add("hl");
+    la.textContent = c.ch; lb.textContent = dec(c.ch);
+    lookup.classList.add("on");
+  }
+
+  function render(n, animate){
+    run++;
+    clearHl();
+    if (n !== N_DEC - 1) resetTimer();
+    if (!animate) body.classList.add("instant");
+    body.classList.toggle("s-gone", n >= 1);
+    document.getElementById("msg").hidden = n < 1 || n >= BRUTE;
+    body.classList.toggle("show-src", n >= 1);
+    body.classList.toggle("raised", n >= 2);
+    body.classList.toggle("show-alpha", n >= 2 && n < RESULT);
+    body.classList.toggle("show-up", n >= 3);
+    body.classList.toggle("show-slots", n >= 3);
+    body.classList.toggle("show-try", n === N_DEC - 1);
+    body.classList.toggle("show-result", n === RESULT);
+    body.classList.toggle("show-brute", n >= BRUTE);
+    body.classList.toggle("show-found", n >= LAST);
+
+    const cur = n >= N_DEC && n < RESULT ? n - N_DEC : -1;
+    const done = Math.max(0, Math.min(cols.length, n - (N_DEC - 1)));
+    const animLetter = animate ? cur : -1;
+    cols.forEach((c, i) => {
+      if (i < done && i !== animLetter) { if (!c.s.classList.contains("filled")) fill(c); }
+      else unfill(c);
+    });
+
+    document.getElementById("narr").innerHTML = narr[n];
+    dots.forEach((d, i) => { d.classList.toggle("done", i < n); d.classList.toggle("cur", i === n); });
+    document.getElementById("prev").disabled = n === 0;
+    document.getElementById("next").textContent = n === LAST ? "Restart" : "Next";
+
+    if (!animate) { void body.offsetWidth; requestAnimationFrame(() => body.classList.remove("instant")); }
+    if (animLetter >= 0) decryptLetter(cols[animLetter], run);
+    else if (cur >= 0) highlight(cols[cur]);
+  }
+
+  function decryptLetter(c, token){
+    const idx = pidx(c.ch);
+    highlight(c);
+    const reduce = matchMedia("(prefers-reduced-motion: reduce)").matches;
+    setTimeout(() => {
+      if (token !== run) return;
+      const from = ptiles[idx].getBoundingClientRect();
+      const to = c.s.getBoundingClientRect();
+      if (reduce || !from.width || !to.width) { fill(c); return; }
+      const f = document.createElement("div");
+      f.className = "flyer" + (idx >= 26 - SHIFT ? " wrap" : "");
+      f.textContent = dec(c.ch);
+      f.style.cssText = "left:" + from.left + "px;top:" + from.top + "px;width:" + from.width + "px;height:" + from.height + "px;font-size:" + (from.width * .52) + "px";
+      document.body.appendChild(f);
+      flyer = f;
+      void f.offsetWidth;
+      f.classList.add("lift");
+      setTimeout(() => {
+        if (token !== run) return;
+        f.style.cssText += ";left:" + to.left + "px;top:" + to.top + "px;width:" + to.width + "px;height:" + to.height + "px;font-size:" + (to.width * .58) + "px";
+      }, 350);
+      setTimeout(() => {
+        if (token !== run) return;
+        fill(c);
+        f.remove(); if (flyer === f) flyer = null;
+      }, 350 + 1500);
+    }, 700);
+  }
+
+  function go(n){
+    if (n > LAST) n = 0;
+    if (n < 0) return;
+    const forward = n === step + 1;
+    step = n;
+    render(n, forward);
+  }
+
+  document.getElementById("stage").addEventListener("click", () => go(step + 1));
+  document.getElementById("next").addEventListener("click", e => { e.stopPropagation(); go(step + 1); });
+  document.getElementById("prev").addEventListener("click", e => { e.stopPropagation(); go(step - 1); });
+  document.addEventListener("keydown", e => {
+    if (e.target === tbtn && (e.key === " " || e.key === "Enter")) return;
+    if (["ArrowRight", " ", "Enter", "PageDown"].includes(e.key)) { e.preventDefault(); go(step + 1); }
+    else if (["ArrowLeft", "PageUp", "Backspace"].includes(e.key)) { e.preventDefault(); go(step - 1); }
+    else if (e.key === "r" || e.key === "R" || e.key === "Home") { step = 0; render(0, false); }
+  });
+  mq.addEventListener("change", () => { buildAlpha(); render(step, false); });
+
+  buildAlpha();
+  render(0, false);
+})();
+</script>

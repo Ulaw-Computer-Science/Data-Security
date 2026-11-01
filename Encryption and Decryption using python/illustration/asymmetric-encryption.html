@@ -1,0 +1,649 @@
+<title>Asymmetric Encryption</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Montserrat:wght@400;500;600;700;800&display=swap">
+<style>
+/* Layout: one-screen presenter stage that fits the viewport. Header, click-to-advance stage, narration bar. */
+:root{
+  --bg:#F4F7FB; --surface:#FFFFFF; --ink:#16202E; --muted:#5A6A7E; --line:#D9E1EB;
+  --teal:#0083A9; --teal-soft:#DDF0F6;
+  --purple:#93278F; --purple-soft:#F4E3F3;
+  --coral:#E0436B; --coral-soft:#FCE4EA;
+  --amber:#D98A00; --amber-soft:#FDF0D3;
+  --green:#1E8E4E; --green-soft:#DDF3E6;
+  --red:#D32F2F; --red-soft:#FBE2E2;
+  --alice:#2563EB; --alice-soft:#DCE7FD;
+  --bob:#4F46E5; --bob-soft:#E3E2FC;
+  --glow:rgba(147,39,143,.28);
+  --font:"Montserrat",system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;
+  --g:5px;
+  --t:min(calc((100vw - 160px) / 26 - 5px), 6.4vh, 46px);
+  --pt-big:clamp(22px, min(4.4vw, 9vh), 56px);
+  --pt-small:clamp(17px, min(2.5vw, 4.6vh), 34px);
+  --stack:clamp(8px, 2.4vh, 26px);
+}
+@media (prefers-color-scheme: dark){:root:not([data-theme="light"]){
+  --bg:#0F1621; --surface:#172231; --ink:#EAF0F7; --muted:#9AAABD; --line:#2A394C;
+  --teal:#3FC1DD; --teal-soft:#123444;
+  --purple:#D66BD2; --purple-soft:#3A1D3C;
+  --coral:#FF7093; --coral-soft:#43202B;
+  --amber:#FFB938; --amber-soft:#40311A;
+  --green:#4ED48A; --green-soft:#163A27;
+  --red:#FF6B6B; --red-soft:#45201F;
+  --alice:#6E9BFF; --alice-soft:#1C2B4D;
+  --bob:#8F8BFF; --bob-soft:#24264F;
+  --glow:rgba(214,107,210,.35); color-scheme:dark;
+}}
+:root[data-theme="dark"]{
+  --bg:#0F1621; --surface:#172231; --ink:#EAF0F7; --muted:#9AAABD; --line:#2A394C;
+  --teal:#3FC1DD; --teal-soft:#123444;
+  --purple:#D66BD2; --purple-soft:#3A1D3C;
+  --coral:#FF7093; --coral-soft:#43202B;
+  --amber:#FFB938; --amber-soft:#40311A;
+  --green:#4ED48A; --green-soft:#163A27;
+  --red:#FF6B6B; --red-soft:#45201F;
+  --alice:#6E9BFF; --alice-soft:#1C2B4D;
+  --bob:#8F8BFF; --bob-soft:#24264F;
+  --glow:rgba(214,107,210,.35); color-scheme:dark;
+}
+@media (max-width:760px){
+  :root{
+    --g:4px;
+    --t:min(calc((100vw - 32px - 12 * 4px) / 13), 5.4vh, 46px);
+    --pt-big:clamp(20px, min(7vw, 7vh), 44px);
+    --pt-small:clamp(15px, min(5.4vw, 4vh), 26px);
+  }
+}
+html,body{height:100%}
+body{
+  background:var(--bg); color:var(--ink); font-family:var(--font); font-size:16px;
+  display:flex; flex-direction:column; user-select:none; overflow:hidden;
+  padding-left:max(16px, env(safe-area-inset-left, 0px));
+  padding-right:max(16px, env(safe-area-inset-right, 0px));
+}
+*{box-sizing:border-box}
+.instant, .instant *{transition:none !important; animation-duration:0s !important; animation-delay:0s !important}
+
+header{display:flex; align-items:center; justify-content:space-between; gap:8px 16px; padding-block:clamp(8px,2vh,18px) 4px; flex-wrap:wrap}
+.eyebrow{font-size:clamp(10px,1.4vh,12px); font-weight:700; letter-spacing:.14em; text-transform:uppercase; color:var(--teal)}
+h1{margin:2px 0 0; font-size:clamp(20px, min(3vw, 4.6vh), 36px); font-weight:800; letter-spacing:-.01em}
+h1 span{color:var(--purple)}
+.legend{display:flex; gap:6px 14px; flex-wrap:wrap; font-size:13px; font-weight:600; color:var(--muted)}
+.legend i{display:inline-block; width:12px; height:12px; border-radius:3px; margin-right:6px; vertical-align:-1px}
+
+main{flex:1; min-height:0; display:flex; flex-direction:column; align-items:center; justify-content:safe center; gap:var(--stack); padding-block:8px; cursor:pointer; overflow-y:auto; overflow-x:hidden}
+
+.intro{max-width:720px; text-align:center}
+.intro p{font-size:clamp(17px, min(2vw, 3.4vh), 24px); line-height:1.5; color:var(--muted); margin:0; text-wrap:balance}
+.intro strong{color:var(--ink)}
+.intro .hint{margin-top:18px; font-size:14px; font-weight:600; color:var(--purple); letter-spacing:.04em}
+.s-gone .intro{display:none}
+.tag{font-size:clamp(10px,1.5vh,12px); font-weight:700; letter-spacing:.14em; text-transform:uppercase; padding:4px 12px; border-radius:999px; white-space:nowrap}
+.tag.plain{background:var(--teal-soft); color:var(--teal)}
+.tag.cipher{background:var(--coral-soft); color:var(--coral)}
+.tag.key{background:var(--purple-soft); color:var(--purple)}
+:root{--u:min(1vw, 1.75vh); --dur:1.4s}
+.ic{display:block; width:100%; height:100%; overflow:visible}
+.v{opacity:0; transform:translateY(10px) scale(.94); transition:opacity .6s, transform .6s cubic-bezier(.3,1.3,.5,1)}
+.v.on{opacity:1; transform:none}
+.ghost{visibility:hidden}
+.flyer{position:fixed !important; z-index:50; margin:0 !important; pointer-events:none; opacity:1; transform:none; transition:left var(--dur) cubic-bezier(.55,0,.25,1), top var(--dur) cubic-bezier(.55,0,.25,1), width var(--dur) cubic-bezier(.55,0,.25,1), height var(--dur) cubic-bezier(.55,0,.25,1), opacity var(--dur), transform var(--dur), filter .3s}
+.flyer.lift{filter:drop-shadow(0 8px 16px var(--glow))}
+.flyer.sink{opacity:0; transform:scale(.35)}
+@keyframes pulse{0%,100%{box-shadow:0 0 0 0 var(--glow)}50%{box-shadow:0 0 0 14px var(--glow)}}
+.pulse{animation:pulse .9s ease-in-out 2}
+@keyframes shake{0%,100%{transform:none}20%{transform:translateX(-6px) rotate(-6deg)}40%{transform:translateX(6px) rotate(6deg)}60%{transform:translateX(-4px) rotate(-3deg)}80%{transform:translateX(4px) rotate(3deg)}}
+@keyframes spin{to{transform:rotate(360deg)}}
+@keyframes pop{0%{transform:scale(.4); opacity:0}100%{transform:none; opacity:1}}
+@keyframes rise{from{opacity:0; transform:translateY(20px)}to{opacity:1; transform:none}}
+@keyframes drop{to{opacity:1; transform:none}}
+
+.alice{color:var(--alice); --fsoft:var(--alice-soft)}
+.bob{color:var(--bob); --fsoft:var(--bob-soft)}
+.eve{color:var(--amber); --fsoft:var(--amber-soft)}
+.k-red{color:var(--red)} .k-green{color:var(--green)} .k-purple{color:var(--purple)}
+
+.chip{display:inline-flex; align-items:center; gap:6px; font-weight:700; font-size:clamp(12px,1.8vh,15px); padding:5px 12px; border-radius:999px; background:var(--purple-soft); color:var(--purple); white-space:nowrap}
+.chip.green{background:var(--green-soft); color:var(--green)}
+.chip.amber{background:var(--amber-soft); color:var(--amber)}
+.chip.red{background:var(--red-soft); color:var(--red)}
+.tag.secret{background:var(--red-soft); color:var(--red)}
+.tag.public{background:var(--green-soft); color:var(--green)}
+.tag.warn{background:var(--amber-soft); color:var(--amber)}
+/* Flow diagram: people, cards, algorithm boxes, network */
+:root{--u:min(.9vw, 1.7vh); --cg:calc(var(--u) * 1.6)}
+.compact{--u:min(.62vw, 1.1vh)}
+.fs{font-size:max(11px, calc(var(--u) * 1.25))}
+body:not(.s-gone) .flow{display:none}
+.flow{display:grid; justify-content:center; align-items:center; justify-items:center; column-gap:var(--cg); row-gap:calc(var(--u) * 1.6); max-width:100%}
+.cell{position:relative; display:flex; flex-direction:column; align-items:center; justify-content:center; min-width:0}
+.person{display:flex; flex-direction:column; align-items:center; gap:calc(var(--u) * .3)}
+.fig{width:calc(var(--u) * 8); height:calc(var(--u) * 10.5)}
+.pname{font-weight:800; font-size:max(11px, calc(var(--u) * 1.3)); color:var(--ink)}
+.card{display:inline-flex; align-items:center; gap:calc(var(--u) * .6); padding:calc(var(--u) * .7) calc(var(--u) * 1.1); border-radius:calc(var(--u) * 1); border:2px solid; font-weight:700; font-size:max(11px, calc(var(--u) * 1.3)); white-space:nowrap; position:relative}
+.card .dic{width:calc(var(--u) * 2.2); height:calc(var(--u) * 2.75); flex:none}
+.card.plain{background:var(--teal-soft); color:var(--teal); border-color:var(--teal)}
+.card.cipher{background:var(--coral-soft); color:var(--coral); border-color:var(--coral)}
+.dim:not(.v),.v.on.dim{opacity:.32}
+.algo{width:calc(var(--u) * 12.5); min-height:calc(var(--u) * 9.5); border:2px solid var(--purple); background:var(--surface); border-radius:calc(var(--u) * 1.4); display:flex; flex-direction:column; align-items:center; justify-content:center; gap:calc(var(--u) * .5); padding:calc(var(--u) * .8); text-align:center; font-weight:700; color:var(--ink); font-size:max(10px, calc(var(--u) * 1.15)); line-height:1.25; position:relative}
+.algo .gear{width:calc(var(--u) * 3.2); height:calc(var(--u) * 3.2); color:var(--purple)}
+.algo.spin .gear{animation:spin 1.8s cubic-bezier(.5,0,.5,1)}
+.algo.lit{box-shadow:0 0 0 calc(var(--u) * .5) var(--glow)}
+.keyic{width:calc(var(--u) * 5.4); height:calc(var(--u) * 2.7); position:relative}
+.keylab{font-size:max(10px, calc(var(--u) * 1.05)); font-weight:700; letter-spacing:.06em; text-transform:uppercase; margin-top:calc(var(--u) * .4); white-space:nowrap}
+.net{position:relative; width:calc(var(--u) * 30); height:calc(var(--u) * 12); max-width:100%}
+.net .cloud{position:absolute; inset:0; width:100%; height:100%; color:var(--muted)}
+.netlab{position:absolute; left:0; right:0; bottom:calc(var(--u) * -.4); text-align:center; font-size:max(10px, calc(var(--u) * 1.05)); font-weight:700; letter-spacing:.1em; text-transform:uppercase; color:var(--muted)}
+.ctpos{position:absolute; top:50%; --p:0; left:calc((100% - var(--cw)) * var(--p)); width:var(--cw); --cw:calc(var(--u) * 14); display:flex; justify-content:center; transform:translateY(-58%); transition:left 1.4s cubic-bezier(.55,0,.25,1)}
+.ctpos.pm{--p:.5} .ctpos.pr{--p:1}
+.ctpos .card.v{transform:translateX(-40%) scale(.5)}
+.ctpos .card.v.on{transform:none}
+.netslot{position:absolute; left:50%; top:50%; transform:translate(-50%,-58%)}
+.evewrap{display:flex; align-items:flex-end; gap:calc(var(--u) * 1.2)}
+.eve .fig{width:calc(var(--u) * 6.4); height:calc(var(--u) * 8.4)}
+.eyeic{width:calc(var(--u) * 4); height:calc(var(--u) * 2.5); color:var(--amber); margin-bottom:calc(var(--u) * -.2)}
+.evestuff{display:flex; flex-direction:column; align-items:flex-start; gap:calc(var(--u) * .6); min-width:calc(var(--u) * 12); padding-bottom:calc(var(--u) * 2)}
+.evestuff .card{font-size:max(10px, calc(var(--u) * 1.1)); padding:calc(var(--u) * .4) calc(var(--u) * .8)}
+.bubble{position:relative; font-weight:800; font-size:max(13px, calc(var(--u) * 1.8)); color:var(--amber); background:var(--amber-soft); border:2px solid var(--amber); border-radius:999px; padding:calc(var(--u) * .2) calc(var(--u) * 1.2)}
+.bubble::before,.bubble::after{content:""; position:absolute; border:2px solid var(--amber); background:var(--amber-soft); border-radius:50%}
+.bubble::before{width:calc(var(--u) * .9); height:calc(var(--u) * .9); left:calc(var(--u) * -1.1); bottom:calc(var(--u) * -.6)}
+.bubble::after{width:calc(var(--u) * .55); height:calc(var(--u) * .55); left:calc(var(--u) * -1.9); bottom:calc(var(--u) * -1.3)}
+.mini{display:flex; align-items:center; gap:calc(var(--u) * .6)}
+.mini .ico{width:calc(var(--u) * 2.4); height:calc(var(--u) * 2.4); flex:none}
+.tickic{position:absolute; width:calc(var(--u) * 2.6); height:calc(var(--u) * 2.6); right:calc(var(--u) * -1.2); top:calc(var(--u) * -1.3); color:var(--green)}
+.badge{position:absolute; left:50%; display:inline-flex; align-items:center; gap:4px; font-size:max(9px, calc(var(--u) * 1)); font-weight:700; letter-spacing:.08em; text-transform:uppercase; padding:2px 8px; border-radius:999px; white-space:nowrap; transform:translateX(-50%) scale(.6); opacity:0; transition:opacity .5s, transform .5s cubic-bezier(.3,1.5,.5,1); z-index:2}
+.badge.on{opacity:1; transform:translateX(-50%)}
+.badge svg{width:max(10px, calc(var(--u) * 1.2)); height:max(10px, calc(var(--u) * 1.2))}
+.badge.pub{background:var(--green-soft); color:var(--green); bottom:calc(100% + 4px)}
+.badge.sec{background:var(--red-soft); color:var(--red); top:calc(100% + 4px)}
+.badge.below{top:calc(100% + 4px); bottom:auto}
+
+/* Point cards under the diagram */
+.points{display:none; width:min(940px, 100%)}
+.points.on{display:block}
+.point{display:none; align-items:center; gap:clamp(10px,2vw,22px); background:var(--surface); border:1px solid var(--line); border-radius:16px; padding:clamp(10px,2vh,18px) clamp(12px,2vw,24px)}
+.point.on{display:flex; animation:rise .6s both}
+.point .pic{display:flex; gap:10px; flex:none}
+.point .pic svg{width:clamp(28px,5vh,48px); height:clamp(28px,5vh,48px)}
+.point h3{margin:0 0 4px; font-size:clamp(11px,1.6vh,13px); font-weight:700; letter-spacing:.14em; text-transform:uppercase; color:var(--purple)}
+.point p{margin:0; font-size:clamp(14px, min(1.8vw, 2.8vh), 20px); line-height:1.45; font-weight:500}
+.point p b{color:var(--purple)}
+.algs{display:flex; flex-wrap:wrap; gap:clamp(8px,1.6vh,14px); margin-top:6px}
+.alg{display:flex; flex-direction:column; gap:4px; border:2px solid var(--line); border-radius:12px; padding:8px 12px; min-width:150px; flex:1 1 150px; opacity:0; animation:rise .5s both; animation-delay:calc(.2s + var(--i) * .45s)}
+.alg strong{font-size:clamp(15px,2.4vh,19px)}
+.alg span{font-size:clamp(12px,1.8vh,14px); color:var(--muted); font-weight:500}
+.alg .chip{align-self:flex-start; font-size:12px; padding:3px 10px}
+:root{--u:min(.84vw, 1.62vh); --cg:calc(var(--u) * 1.2); --netw:calc(var(--u) * 28); --algw:calc(var(--u) * 12.5)}
+body.compact{--u:min(.6vw, 1.08vh)}
+.flow{grid-template-columns:auto auto var(--algw) var(--netw) var(--algw) auto auto;
+  grid-template-areas:". . ka sk kb . ." "al pa aa nt ab pb bo" ". . . ev . . ."}
+.flow > *{transition:none}
+.a-al{grid-area:al} .a-pa{grid-area:pa} .a-aa{grid-area:aa} .a-nt{grid-area:nt} .a-ab{grid-area:ab} .a-pb{grid-area:pb} .a-bo{grid-area:bo}
+.a-ka{grid-area:ka} .a-sk{grid-area:sk} .a-kb{grid-area:kb} .a-ev{grid-area:ev}
+.algo{width:var(--algw)}
+.net{width:var(--netw); height:calc(var(--u) * 11)}
+.slot{position:absolute; top:50%; transform:translateY(-55%)}
+.slot.l{left:calc(var(--u) * 1.6)} .slot.m{left:50%; transform:translate(-50%,-55%)} .slot.r{right:calc(var(--u) * 1.6)}
+.net .card{font-size:max(10px, calc(var(--u) * 1.1)); padding:calc(var(--u) * .5) calc(var(--u) * .8)}
+.net .card .dic{display:none}
+.slot .keyic{width:calc(var(--u) * 4.4); height:calc(var(--u) * 2.2)}
+.kcell{display:flex; flex-direction:column; align-items:center; position:relative; min-height:calc(var(--u) * 5)}
+.a-ka .keyic,.a-kb .keyic{z-index:1}
+.a-ka::after,.a-kb::after{content:""; position:absolute; left:50%; top:100%; height:var(--rg, calc(var(--u) * 1.6)); border-left:2px dashed var(--purple); opacity:0; transition:opacity .6s}
+.sk-line{position:absolute; top:calc(var(--u) * 1.35); height:0; border-top:2px dashed var(--purple); opacity:0; transition:opacity .6s}
+.sk-line.lft{right:calc(50% + var(--u) * 4); left:calc(-1 * (var(--cg) + var(--algw) / 2 - var(--u) * 2.7))}
+.sk-line.rgt{left:calc(50% + var(--u) * 4); right:calc(-1 * (var(--cg) + var(--algw) / 2 - var(--u) * 2.7))}
+body.links .sk-line,body.links .a-ka::after,body.links .a-kb::after{opacity:.7}
+.evestuff{position:relative; min-height:calc(var(--u) * 6)}
+.egrp{position:absolute; left:0; bottom:calc(var(--u) * 2); display:flex; flex-direction:column; align-items:flex-start; gap:calc(var(--u) * .6)}
+.egrp .keyic{width:calc(var(--u) * 4.4); height:calc(var(--u) * 2.2)}
+.warnline{display:flex; align-items:center; gap:calc(var(--u) * .5); font-weight:700; color:var(--red); font-size:max(10px, calc(var(--u) * 1.1)); white-space:nowrap}
+.warnline svg{width:calc(var(--u) * 2); height:calc(var(--u) * 2); flex:none}
+@media (max-width:760px){
+  :root{--u:min(1.95vw, .98vh); --cg:calc(var(--u) * 2); --netw:calc(var(--u) * 20)}
+  body.compact{--u:min(1.5vw, .68vh)}
+  body.pts .a-al,body.pts .a-pa,body.pts .a-pb,body.pts .a-bo{display:none}
+  body.ptsx .flow{display:none}
+  .a-ev{margin-top:calc(var(--u) * 3)}
+  .ctpos{--cw:calc(var(--u) * 19)}
+  .egrp{bottom:auto; top:0}
+  .evestuff{min-height:calc(var(--u) * 8)}
+  body.compact .pname{font-size:10px}
+  .flow{grid-template-columns:auto auto; grid-template-areas:"sk sk" "al pa" "aa ka" "nt nt" "ev ev" "ab kb" "bo pb"; row-gap:calc(var(--u) * 1.4); column-gap:calc(var(--u) * 5)}
+  .fig{width:calc(var(--u) * 6.4); height:calc(var(--u) * 8.4)}
+  .net{width:min(calc(var(--u) * 34), 86vw); height:calc(var(--u) * 9)}
+  .algo{min-height:calc(var(--u) * 7.5)}
+  .evestuff{min-height:calc(var(--u) * 4)}
+  .egrp{bottom:calc(var(--u) * 1)}
+  .algs{gap:6px}
+  .alg{min-width:0; flex:1 1 90px; padding:6px 8px}
+  .point{padding:10px 12px}
+  .point .pic{display:none}
+  .sk-line,.a-ka::after,.a-kb::after{display:none}
+  .kcell{min-height:0}
+}
+.a-sk{justify-self:stretch}
+.a-ka,.a-kb,.a-sk{align-self:end}
+.sk-line{top:auto; bottom:calc(var(--u) * 1.35)}
+.sklabels{display:flex; gap:6px; align-items:center; margin-bottom:calc(var(--u) * .6); flex-wrap:wrap; justify-content:center}
+.badge.inl{position:static; transform:scale(.6)}
+.badge.inl.on{transform:none}
+.egrp{display:none}
+.egrp.on{display:flex}
+.ctpos{--cw:calc(var(--u) * 13)}
+.ctpos.k{top:30%}
+.ctpos .keyic{width:calc(var(--u) * 4.4); height:calc(var(--u) * 2.2)}
+.gearw{display:contents}
+.netlab{bottom:calc(var(--u) * -1.8)}
+.evewrap{align-items:flex-start}
+.evewrap .eyeic{margin-top:calc(var(--u) * 2)}
+.a-ev{margin-top:calc(var(--u) * 1.6)}
+@media (max-width:760px){.a-ev{margin-top:calc(var(--u) * 3)}}
+.flow{grid-template-areas:". . ka dr kb . gn" "al pa aa nt ab pb bo" ". . . ev . . ."}
+.a-dr{grid-area:dr; align-self:end} .a-gn{grid-area:gn; align-self:end}
+.box{display:flex; align-items:center; gap:calc(var(--u) * .8); border:2px solid var(--line); background:var(--surface); border-radius:calc(var(--u) * 1.2); padding:calc(var(--u) * .6) calc(var(--u) * 1)}
+.box .ttl{font-weight:700; font-size:max(10px, calc(var(--u) * 1.1)); color:var(--muted); text-transform:uppercase; letter-spacing:.08em; line-height:1.2}
+.box .bic{width:calc(var(--u) * 3); height:calc(var(--u) * 2.4); flex:none}
+.box .keyic{width:calc(var(--u) * 4.4); height:calc(var(--u) * 2.2)}
+.dir{border-color:var(--green)}
+.vault{border-color:var(--red); flex-direction:column; gap:calc(var(--u) * .4)}
+.vault .row{display:flex; align-items:center; gap:calc(var(--u) * .6)}
+.vault .bic{width:calc(var(--u) * 2); height:calc(var(--u) * 2.4)}
+.gen{flex-direction:column; gap:calc(var(--u) * .4); border-color:var(--purple)}
+.gen .gear{width:calc(var(--u) * 3.4); height:calc(var(--u) * 3.4); color:var(--purple)}
+.gen.spin .gear{animation:spin 1.6s cubic-bezier(.5,0,.5,1)}
+.gen .keys2{display:flex; gap:calc(var(--u) * .8)}
+.klab{font-size:max(9px, calc(var(--u) * .95)); font-weight:700; letter-spacing:.06em; text-transform:uppercase; margin-top:calc(var(--u) * .3); white-space:nowrap}
+.kcell .klab.k-green,.kcell .klab.k-red{text-align:center}
+.erow{display:flex; align-items:center; gap:calc(var(--u) * .6)}
+.lockic{width:calc(var(--u) * 2); height:calc(var(--u) * 2.4); color:var(--coral)}
+.lockic.shake{animation:shake .7s ease-in-out 2}
+.crossic{width:calc(var(--u) * 2.2); height:calc(var(--u) * 2.2); color:var(--red)}
+.fail{font-weight:700; color:var(--red); font-size:max(10px, calc(var(--u) * 1.05)); max-width:calc(var(--u) * 16); line-height:1.3}
+.egrp{bottom:calc(var(--u) * .5)}
+.evestuff{min-width:calc(var(--u) * 18)}
+.cmp{width:100%; border-collapse:separate; border-spacing:0; font-size:clamp(12px, min(1.5vw, 2.3vh), 16px); margin-top:4px}
+.cmp th,.cmp td{text-align:left; padding:clamp(4px,1vh,9px) 10px; border-bottom:1px solid var(--line); vertical-align:top}
+.cmp thead th{font-size:clamp(10px,1.5vh,12px); letter-spacing:.12em; text-transform:uppercase; color:var(--muted)}
+.cmp thead th:nth-child(2){color:var(--red)} .cmp thead th:nth-child(3){color:var(--green)}
+.cmp tbody th{color:var(--muted); font-weight:700; white-space:nowrap}
+.cmp td{font-weight:600}
+.cmp tbody tr{opacity:0; animation:rise .5s both; animation-delay:calc(.3s + var(--i) * .6s)}
+.cmp tbody tr:last-child th,.cmp tbody tr:last-child td{border-bottom:0}
+@media (max-width:760px){
+  .flow{grid-template-areas:"dr dr" "al pa" "aa ka" "nt nt" "ev ev" "ab kb" "bo gn" "pb pb"}
+  body.pts .a-gn,body.pts .a-dr{display:none}
+  .cmp th,.cmp td{padding:4px 5px}
+  .cmp tbody th{white-space:normal}
+}
+.evestuff{min-height:0; padding-bottom:0}
+.egrp{position:static}
+.a-ev{margin-top:calc(var(--u) * 2.4)}
+.evewrap .eyeic{margin-top:calc(var(--u) * 3)}
+@media (max-width:760px){
+  #anyone{white-space:normal; font-size:9px; letter-spacing:.06em}
+  .evestuff{min-width:0}
+  .a-ev{margin-top:calc(var(--u) * 3)}
+  .fig{width:calc(var(--u) * 5.6); height:calc(var(--u) * 7.4)}
+  .flow{row-gap:calc(var(--u) * 1.1)}
+}
+body.ptsx .a-ev{display:none}
+@media (max-width:760px){
+  .flow{grid-template-areas:"dr gn" "al pa" "aa ka" "nt nt" "ev ev" "ab kb" "bo pb"}
+  .dir .ttl{display:none}
+}
+@media (max-width:760px){.flow{row-gap:calc(var(--u) * .8)}}
+/* Narration bar */
+footer{display:flex; align-items:center; gap:10px 18px; padding-block:clamp(8px,1.6vh,14px) clamp(10px,2vh,18px); border-top:1px solid var(--line); flex-wrap:wrap}
+.narr{flex:1 1 320px; min-width:0; font-size:clamp(14px, min(1.6vw, 2.6vh), 19px); line-height:1.45; font-weight:500}
+.narr b{color:var(--purple)}
+.nav{display:flex; align-items:center; gap:12px; flex-wrap:wrap}
+.dots{display:flex; gap:5px; flex-wrap:wrap}
+.dot{width:8px; height:8px; border-radius:50%; background:var(--line); transition:background .3s, transform .3s}
+.dot.done{background:var(--teal)}
+.dot.cur{background:var(--purple); transform:scale(1.35)}
+button{font-family:var(--font); font-weight:700; font-size:14px; border-radius:10px; border:2px solid var(--line); background:var(--surface); color:var(--ink); padding:8px 14px; cursor:pointer}
+button.primary{background:var(--purple); border-color:var(--purple); color:#fff}
+button:focus-visible{outline:3px solid var(--teal); outline-offset:2px}
+button:disabled{opacity:.4; cursor:default}
+.keys{font-size:12px; color:var(--muted); font-weight:500}
+
+@media (max-width:760px){
+  .rowlab{display:none}
+  .alpha{grid-template-columns:auto}
+  .keys{display:none}
+  .legend{font-size:12px}
+  .nav{width:100%; justify-content:space-between}
+  .dots{flex:1}
+}
+@media (max-height:620px){ .legend{display:none} .eyebrow{display:none} }
+@media (prefers-reduced-motion:reduce){ *{transition-duration:.01s !important; animation-duration:.01s !important; animation-delay:0s !important} }
+</style>
+
+<svg width="0" height="0" style="position:absolute" aria-hidden="true" focusable="false">
+  <defs>
+    <symbol id="i-key" viewBox="0 0 64 32"><circle cx="13" cy="16" r="9" fill="none" stroke="currentColor" stroke-width="6"/><path d="M22 13h39v6H22zM45 19h6v8h-6zM54 19h6v6h-6z" fill="currentColor"/></symbol>
+    <symbol id="i-lock" viewBox="0 0 40 48"><path d="M11 22v-8a9 9 0 0 1 18 0v8" fill="none" stroke="currentColor" stroke-width="5" stroke-linecap="round"/><rect x="4" y="20" width="32" height="26" rx="6" fill="currentColor"/><circle cx="20" cy="31" r="4" fill="var(--surface)"/><rect x="18" y="32" width="4" height="8" rx="2" fill="var(--surface)"/></symbol>
+    <symbol id="i-unlock" viewBox="0 0 40 48"><path d="M11 20v-9a9 9 0 0 1 17-4" fill="none" stroke="currentColor" stroke-width="5" stroke-linecap="round"/><rect x="4" y="20" width="32" height="26" rx="6" fill="currentColor"/><circle cx="20" cy="31" r="4" fill="var(--surface)"/><rect x="18" y="32" width="4" height="8" rx="2" fill="var(--surface)"/></symbol>
+    <symbol id="i-doc" viewBox="0 0 40 50"><path d="M5 4h21l10 10v32H5z" fill="var(--surface)" stroke="currentColor" stroke-width="3" stroke-linejoin="round"/><path d="M26 4v10h10" fill="none" stroke="currentColor" stroke-width="3" stroke-linejoin="round"/><path d="M11 24h19M11 31h19M11 38h13" stroke="currentColor" stroke-width="3" stroke-linecap="round"/></symbol>
+    <symbol id="i-cloud" viewBox="0 0 124 76"><path d="M30 70a24 24 0 0 1-3-47.8A31 31 0 0 1 86 18a22 22 0 0 1 28 21 16 16 0 0 1-8 31z" fill="var(--surface)" stroke="currentColor" stroke-width="3" stroke-dasharray="7 5" stroke-linejoin="round"/></symbol>
+    <symbol id="i-eye" viewBox="0 0 48 30"><path d="M3 15C11 4 37 4 45 15C37 26 11 26 3 15z" fill="var(--surface)" stroke="currentColor" stroke-width="3" stroke-linejoin="round"/><circle cx="24" cy="15" r="7" fill="currentColor"/><circle cx="26.5" cy="12.5" r="2.2" fill="var(--surface)"/></symbol>
+    <symbol id="i-check" viewBox="0 0 40 40"><circle cx="20" cy="20" r="18" fill="currentColor"/><path d="M12 21l6 6 11-13" fill="none" stroke="var(--surface)" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+    <symbol id="i-cross" viewBox="0 0 40 40"><circle cx="20" cy="20" r="18" fill="currentColor"/><path d="M14 14l12 12M26 14L14 26" stroke="var(--surface)" stroke-width="4" stroke-linecap="round"/></symbol>
+    <symbol id="i-warn" viewBox="0 0 40 38"><path d="M20 3L38 35H2z" fill="currentColor" stroke="currentColor" stroke-width="3" stroke-linejoin="round"/><path d="M20 14v10" stroke="var(--surface)" stroke-width="4" stroke-linecap="round"/><circle cx="20" cy="29.5" r="2.4" fill="var(--surface)"/></symbol>
+    <symbol id="i-gear" viewBox="0 0 48 48"><circle cx="24" cy="24" r="17" fill="none" stroke="currentColor" stroke-width="8" stroke-dasharray="6.68 6.68"/><circle cx="24" cy="24" r="14" fill="currentColor"/><circle cx="24" cy="24" r="5.5" fill="var(--surface)"/></symbol>
+    <symbol id="i-book" viewBox="0 0 56 40"><path d="M28 9C21 3 11 3 4 5v31c7-2 17-2 24 3zM28 9c7-6 17-6 24-4v31c-7-2-17-2-24 3z" fill="var(--surface)" stroke="currentColor" stroke-width="3" stroke-linejoin="round"/><path d="M10 13c5-1 10-1 13 1M10 20c5-1 10-1 13 1M33 14c3-2 8-2 13-1M33 21c3-2 8-2 13-1" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></symbol>
+    <symbol id="i-alice" viewBox="0 0 64 84"><rect x="13" y="12" width="38" height="40" rx="17" fill="currentColor"/><path d="M8 84c0-19 10-31 24-31s24 12 24 31z" fill="currentColor"/><circle cx="32" cy="29" r="14" fill="var(--fsoft)" stroke="currentColor" stroke-width="3"/><path d="M17 27c2-9 8-14 15-14s13 5 15 14c-6-4-11-6-15-6s-9 2-15 6z" fill="currentColor"/><circle cx="27" cy="31" r="2" fill="var(--ink)"/><circle cx="37" cy="31" r="2" fill="var(--ink)"/><path d="M27 36q5 4 10 0" fill="none" stroke="var(--ink)" stroke-width="2" stroke-linecap="round"/></symbol>
+    <symbol id="i-bob" viewBox="0 0 64 84"><path d="M8 84c0-19 10-31 24-31s24 12 24 31z" fill="currentColor"/><path d="M26 53l6 9 6-9" fill="var(--fsoft)"/><circle cx="32" cy="29" r="14" fill="var(--fsoft)" stroke="currentColor" stroke-width="3"/><path d="M17 27c0-10 7-15 15-15s15 5 15 15c-3-3-6-5-9-5l-2-3-3 3c-5 0-11 1-16 5z" fill="currentColor"/><circle cx="27" cy="31" r="2" fill="var(--ink)"/><circle cx="37" cy="31" r="2" fill="var(--ink)"/><path d="M27 36q5 4 10 0" fill="none" stroke="var(--ink)" stroke-width="2" stroke-linecap="round"/></symbol>
+    <symbol id="i-eve" viewBox="0 0 64 84"><path d="M8 84c0-19 10-31 24-31s24 12 24 31z" fill="currentColor"/><path d="M12 40c0-18 9-28 20-28s20 10 20 28l-4 10H16z" fill="currentColor"/><circle cx="32" cy="32" r="12" fill="var(--fsoft)" stroke="currentColor" stroke-width="3"/><path d="M25 32h5M34 32h5" stroke="var(--ink)" stroke-width="2.4" stroke-linecap="round"/><path d="M28 38h8" stroke="var(--ink)" stroke-width="2" stroke-linecap="round"/></symbol>
+  </defs>
+</svg>
+
+<header>
+  <div>
+    <div class="eyebrow">Data Security · WS3 Encryption</div>
+    <h1>Asymmetric <span>Encryption</span></h1>
+  </div>
+  <div class="legend" aria-label="Colour key">
+    <span><i style="background:var(--teal)"></i>Plaintext</span>
+    <span><i style="background:var(--coral)"></i>Ciphertext</span>
+    <span><i style="background:var(--green)"></i>Public key</span>
+    <span><i style="background:var(--red)"></i>Private key</span>
+    <span><i style="background:var(--amber)"></i>Eavesdropper</span>
+  </div>
+</header>
+
+<main id="stage" aria-live="polite">
+  <div class="intro">
+    <p>In <strong>asymmetric encryption</strong> each person has <strong>two keys</strong>: a <strong>public key</strong> that anyone may hold, and a <strong>private key</strong> that only the owner keeps.</p>
+    <div class="hint">Click anywhere or press → to begin</div>
+  </div>
+
+  <section class="flow" id="flow">
+    <div class="cell kcell a-dr">
+      <div class="box dir v" id="dir"><svg class="bic k-green"><use href="#i-book"/></svg><span class="ttl">Public<br>directory</span><div class="keyic k-green v" id="kD"><svg class="ic"><use href="#i-key"/></svg></div></div>
+    </div>
+    <div class="cell kcell a-ka"><div class="keyic k-green v" id="kA"><svg class="ic"><use href="#i-key"/></svg></div><span class="klab k-green v" id="kAl">Bob's public key</span></div>
+    <div class="cell kcell a-kb">
+      <div class="box vault v" id="vault"><div class="row"><svg class="bic k-red"><use href="#i-lock"/></svg><div class="keyic k-red v" id="kV"><svg class="ic"><use href="#i-key"/></svg></div></div><span class="klab k-red">Private · Bob only</span></div>
+    </div>
+    <div class="cell kcell a-gn">
+      <div class="box gen v" id="gen"><svg class="gear"><use href="#i-gear"/></svg><span class="klab" style="color:var(--purple)">Key generator</span>
+        <div class="keys2"><div class="keyic k-green v" id="kG"><svg class="ic"><use href="#i-key"/></svg></div><div class="keyic k-red v" id="kR"><svg class="ic"><use href="#i-key"/></svg></div></div>
+      </div>
+    </div>
+
+    <div class="cell a-al"><div class="person alice v" id="alice"><svg class="fig"><use href="#i-alice"/></svg><span class="pname">Alice</span></div></div>
+    <div class="cell a-pa"><div class="card plain v" id="pA"><svg class="dic"><use href="#i-doc"/></svg>Meet at noon</div></div>
+    <div class="cell a-aa"><div class="algo" id="algoA"><svg class="gear"><use href="#i-gear"/></svg>Asymmetric<br>Algorithm</div></div>
+    <div class="cell a-nt">
+      <div class="net" id="net">
+        <svg class="cloud" viewBox="0 0 124 76"><use href="#i-cloud" width="124" height="76"/></svg>
+        <span class="netlab">Insecure network</span>
+        <div class="ctpos" id="ctp"><div class="card cipher v" id="ct">Q9#vT!x2Lw</div></div>
+      </div>
+    </div>
+    <div class="cell a-ab"><div class="algo" id="algoB"><svg class="gear"><use href="#i-gear"/></svg>Asymmetric<br>Algorithm</div></div>
+    <div class="cell a-pb"><div class="card plain v" id="pB"><svg class="dic"><use href="#i-doc"/></svg>Meet at noon<svg class="tickic v" id="tick"><use href="#i-check"/></svg></div></div>
+    <div class="cell a-bo"><div class="person bob v" id="bob"><svg class="fig"><use href="#i-bob"/></svg><span class="pname">Bob</span></div></div>
+
+    <div class="cell a-ev">
+      <div class="evewrap eve v" id="eve">
+        <svg class="eyeic"><use href="#i-eye"/></svg>
+        <div class="person"><svg class="fig"><use href="#i-eve"/></svg><span class="pname">Eve</span></div>
+        <div class="evestuff">
+          <div class="egrp on" id="eg">
+            <div class="erow"><div class="keyic k-green v" id="kE"><svg class="ic"><use href="#i-key"/></svg></div><span class="tag public v" id="anyone">Anyone can have it</span></div>
+            <div class="erow"><div class="card cipher v" id="eCt">Q9#vT!x2Lw</div><svg class="lockic v" id="eLock"><use href="#i-lock"/></svg><svg class="crossic v" id="eX"><use href="#i-cross"/></svg></div>
+            <span class="fail v" id="eFail">A public key cannot decrypt what it encrypted</span>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section class="points" id="points">
+    <div class="point" id="pt1">
+      <div class="pic"><svg class="k-green"><use href="#i-key"/></svg><svg class="k-red"><use href="#i-key"/></svg></div>
+      <div><h3>Key point · A linked pair</h3><p>The two keys are <b>mathematically linked</b>: what one encrypts, only the other can decrypt. The private key cannot practically be worked out from the public key, and <b>no shared secret ever travelled across the network</b>.</p></div>
+    </div>
+    <div class="point" id="pt2">
+      <div style="width:100%"><h3>Common algorithms</h3>
+        <div class="algs">
+          <div class="alg" style="--i:0"><strong>RSA</strong><span>Encryption and digital signatures</span><span class="chip">Widely used</span></div>
+          <div class="alg" style="--i:1"><strong>Elliptic Curve Cryptography</strong><span>Smaller keys, same strength</span><span class="chip green">Efficient</span></div>
+          <div class="alg" style="--i:2"><strong>Diffie-Hellman</strong><span>Used to agree a shared key</span><span class="chip amber">Key agreement</span></div>
+        </div>
+      </div>
+    </div>
+    <div class="point" id="pt3">
+      <div style="width:100%"><h3>Symmetric vs asymmetric</h3>
+        <table class="cmp">
+          <thead><tr><th></th><th>Symmetric</th><th>Asymmetric</th></tr></thead>
+          <tbody>
+            <tr style="--i:0"><th>Keys</th><td>1 shared secret key</td><td>A key pair: public and private</td></tr>
+            <tr style="--i:1"><th>Speed</th><td>Fast</td><td>Slower</td></tr>
+            <tr style="--i:2"><th>Main challenge</th><td>Exchanging the key securely</td><td>Larger keys, heavier computation</td></tr>
+            <tr style="--i:3"><th>Typical use</th><td>Bulk data encryption</td><td>Key exchange and digital signatures</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </section>
+</main>
+
+<footer>
+  <div class="narr" id="narr"></div>
+  <div class="nav">
+    <span class="keys">← → or click · R to restart</span>
+    <div class="dots" id="dots"></div>
+    <button id="prev" type="button" aria-label="Previous step">Back</button>
+    <button id="next" class="primary" type="button" aria-label="Next step">Next</button>
+  </div>
+</footer>
+
+<script>
+(function(){
+  const body = document.body;
+  const mq = window.matchMedia("(max-width: 760px)");
+  const reduce = () => matchMedia("(prefers-reduced-motion: reduce)").matches;
+  const $ = id => document.getElementById(id);
+  let step = 0, run = 0;
+  const flyers = [];
+
+  function later(ms, fn){ const t = run; setTimeout(() => { if (t === run) fn(); }, ms); }
+  function on(el, v){ el.classList.toggle("on", !!v); }
+  function place(f, r){ f.style.left = r.left + "px"; f.style.top = r.top + "px"; f.style.width = r.width + "px"; f.style.height = r.height + "px"; }
+  function centred(r, w, h){ return { left: r.left + r.width / 2 - w / 2, top: r.top + r.height / 2 - h / 2, width: w, height: h }; }
+  function pulse(el, cls){ cls = cls || "pulse"; el.classList.remove(cls); void el.offsetWidth; el.classList.add(cls); }
+  function clearFlyers(){ flyers.splice(0).forEach(f => f.remove()); }
+
+  function fly(src, dst, o, done){
+    o = o || {};
+    const t = run;
+    const a = src.getBoundingClientRect(), b = dst.getBoundingClientRect();
+    if (reduce() || !a.width || !b.width) { if (done) done(); return; }
+    const dur = o.dur || 1400;
+    const f = (o.clone || src).cloneNode(true);
+    f.removeAttribute("id");
+    f.querySelectorAll("[id]").forEach(e => e.removeAttribute("id"));
+    f.classList.remove("v", "on", "ghost", "pulse", "dim");
+    f.classList.add("flyer");
+    if (o.cls) o.cls.split(" ").forEach(c => f.classList.add(c));
+    f.style.setProperty("--dur", dur + "ms");
+    f.setAttribute("aria-hidden", "true");
+    const start = o.size === "dst" ? centred(a, b.width, b.height) : a;
+    const end = o.size === "src" ? centred(b, a.width, a.height) : b;
+    place(f, start);
+    if (o.grow) { f.style.opacity = "0"; f.style.transform = "scale(.3)"; }
+    document.body.appendChild(f);
+    flyers.push(f);
+    void f.offsetWidth;
+    f.classList.add("lift");
+    setTimeout(() => { if (t !== run) return; place(f, end); if (o.grow) { f.style.opacity = ""; f.style.transform = ""; } if (o.sink) f.classList.add("sink"); }, 40);
+    setTimeout(() => {
+      if (t !== run) return;
+      f.remove();
+      const i = flyers.indexOf(f); if (i >= 0) flyers.splice(i, 1);
+      if (done) done();
+    }, 60 + dur);
+  }
+
+  function arrive(src, dst, o, done){
+    dst.style.transition = "none";
+    dst.classList.add("on", "ghost");
+    void dst.offsetWidth;
+    dst.style.transition = "";
+    fly(src, dst, o, () => { dst.classList.remove("ghost"); if (done) done(); });
+  }
+  function steps(list){
+    let i = 0;
+    const next = () => { if (i >= list.length) return; const s = list[i++]; s(next); };
+    next();
+  }
+  function setOn(map, n){
+    document.querySelectorAll(".ghost").forEach(e => e.classList.remove("ghost"));
+    Object.keys(map).forEach(id => { const r = map[id], el = $(id); if (!el) return; on(el, typeof r === "function" ? r(n) : n >= r); });
+  }
+  const LAST = 10;
+  const NARR = [
+    "<b>Asymmetric encryption</b> uses <b>two keys</b>: a <b>public key</b> to encrypt and a matching <b>private key</b> to decrypt.",
+    "<b>Bob</b> generates a <b>key pair</b>. First the green <b>public key</b>, then the red <b>private key</b>. They are created together and belong together.",
+    "Bob keeps the <b>private key</b> locked away. It never leaves him and is never sent to anyone.",
+    "Bob <b>publishes</b> the public key. Alice gets a copy, so does a public directory, and so does Eve. That is fine: <b>anyone can have it</b>.",
+    "<b>Alice</b> wants to send Bob <b>Meet at noon</b>. This is the <b>plaintext</b>.",
+    "Alice encrypts with <b>Bob's public key</b> in the asymmetric algorithm. Out comes the <b>ciphertext</b>.",
+    "The ciphertext crosses the <b>insecure network</b>. Eve copies it and tries <b>Bob's public key</b>. It fails: a public key cannot decrypt what it encrypted.",
+    "Bob decrypts with his <b>private key</b>. The plaintext <b>Meet at noon</b> comes back out. Only the private key can do this.",
+    "The keys are <b>mathematically linked</b>, yet the private key cannot practically be derived from the public one. <b>No shared secret</b> ever crossed the network.",
+    "Common algorithms: <b>RSA</b> for encryption and signatures, <b>ECC</b> for the same strength with smaller keys, and <b>Diffie-Hellman</b> to agree a shared key.",
+    "Side by side: <b>symmetric</b> is fast and suits bulk data. <b>Asymmetric</b> solves key exchange and enables signatures. Real systems such as TLS use <b>both</b>."
+  ];
+  const E = {};
+  ["pA","ct","ctp","algoA","algoB","gen","kG","kR","kV","kA","kAl","kD","kE","anyone","eCt","eLock","eX","eFail","pB","tick","vault","dir"].forEach(id => E[id] = $(id));
+
+  function spinBox(el){ pulse(el); pulse(el, "spin"); }
+
+  function apply(n, a){
+    body.classList.toggle("compact", n >= 8);
+    body.classList.toggle("pts", n >= 8);
+    body.classList.toggle("ptsx", n >= 9);
+    setOn({
+      bob: 1, gen: 1, kG: 1, kR: n => n === 1, vault: 2, kV: 2,
+      dir: 3, kD: 3, kA: 3, kAl: 3, eve: 3, kE: 3, anyone: 3,
+      alice: 4, pA: 4, ct: n => n >= 5 && n < 8,
+      eCt: n => n >= 6 && n < 8, eLock: n => n >= 6 && n < 8, eX: n => n >= 6 && n < 8, eFail: n => n >= 6 && n < 8,
+      pB: 7, tick: 7,
+      points: 8, pt1: n => n === 8, pt2: n => n === 9, pt3: 10
+    }, n);
+    E.pA.classList.toggle("dim", n >= 5);
+    E.ct.classList.toggle("dim", n >= 7);
+    E.ctp.className = "ctpos" + (n >= 6 ? " pr" : "");
+    ["algoA","algoB"].forEach(k => E[k].classList.remove("pulse", "spin", "lit"));
+    E.gen.classList.remove("spin");
+    E.eLock.classList.remove("shake");
+    if (n >= 8 && mq.matches) later(a ? 700 : 50, () => $("points").scrollIntoView({ block: "nearest", behavior: a ? "smooth" : "auto" }));
+    if (!a) return;
+
+    if (n === 1) {
+      on(E.kG, 0); on(E.kR, 0);
+      steps([
+        nx => later(700, nx),
+        nx => { pulse(E.gen, "spin"); later(1700, nx); },
+        nx => { on(E.kG, 1); later(1100, nx); },
+        nx => on(E.kR, 1)
+      ]);
+    } else if (n === 2) {
+      on(E.kV, 0); on(E.kR, 1);
+      steps([
+        nx => later(800, nx),
+        nx => { on(E.kR, 0); arrive(E.kR, E.kV, {}, nx); }
+      ]);
+    } else if (n === 3) {
+      ["kA","kAl","kD","kE","anyone"].forEach(k => on(E[k], 0));
+      steps([
+        nx => later(700, nx),
+        nx => arrive(E.kG, E.kA, {}, nx),
+        nx => { on(E.kAl, 1); later(200, nx); },
+        nx => arrive(E.kG, E.kD, {}, nx),
+        nx => later(200, nx),
+        nx => arrive(E.kG, E.kE, {}, nx),
+        nx => on(E.anyone, 1)
+      ]);
+    } else if (n === 5) {
+      on(E.ct, 0); E.pA.classList.remove("dim");
+      steps([
+        nx => later(300, nx),
+        nx => { E.pA.classList.add("dim"); fly(E.pA, E.algoA, { size: "src", sink: true }, nx); },
+        nx => fly(E.kA, E.algoA, { size: "src", sink: true }, nx),
+        nx => { spinBox(E.algoA); later(1900, nx); },
+        nx => arrive(E.algoA, E.ct, { clone: E.ct, size: "dst", grow: true })
+      ]);
+    } else if (n === 6) {
+      E.ctp.className = "ctpos";
+      ["eCt","eLock","eX","eFail"].forEach(k => on(E[k], 0));
+      steps([
+        nx => later(900, nx),
+        nx => { E.ctp.className = "ctpos pm"; later(1450, nx); },
+        nx => arrive(E.ct, E.eCt, {}, nx),
+        nx => { on(E.eLock, 1); later(500, nx); },
+        nx => fly(E.kE, E.eLock, { size: "src", sink: true }, nx),
+        nx => { pulse(E.eLock, "shake"); later(1500, nx); },
+        nx => { on(E.eX, 1); on(E.eFail, 1); later(900, nx); },
+        nx => { E.ctp.className = "ctpos pr"; }
+      ]);
+    } else if (n === 7) {
+      E.ct.classList.remove("dim"); on(E.pB, 0); on(E.tick, 0);
+      steps([
+        nx => later(300, nx),
+        nx => { E.ct.classList.add("dim"); fly(E.ct, E.algoB, { size: "src", sink: true }, nx); },
+        nx => fly(E.kV, E.algoB, { size: "src", sink: true }, nx),
+        nx => { spinBox(E.algoB); later(1900, nx); },
+        nx => arrive(E.algoB, E.pB, { clone: E.pB, size: "dst", grow: true }, nx),
+        nx => later(200, () => on(E.tick, 1))
+      ]);
+    }
+  }
+
+  const dotsEl = $("dots");
+  for (let i = 0; i <= LAST; i++) { const d = document.createElement("span"); d.className = "dot"; dotsEl.appendChild(d); }
+  const dots = [...dotsEl.children];
+
+  function render(n, animate){
+    run++;
+    clearFlyers();
+    if (!animate) body.classList.add("instant");
+    body.classList.toggle("s-gone", n >= 1);
+    apply(n, animate);
+    $("narr").innerHTML = NARR[n];
+    dots.forEach((d, i) => { d.classList.toggle("done", i < n); d.classList.toggle("cur", i === n); });
+    $("prev").disabled = n === 0;
+    $("next").textContent = n === LAST ? "Restart" : "Next";
+    if (!animate) { void body.offsetWidth; requestAnimationFrame(() => body.classList.remove("instant")); }
+  }
+
+  function go(n){
+    if (n > LAST) n = 0;
+    if (n < 0) return;
+    const forward = n === step + 1;
+    step = n;
+    render(n, forward);
+  }
+
+  $("stage").addEventListener("click", () => go(step + 1));
+  $("next").addEventListener("click", e => { e.stopPropagation(); go(step + 1); });
+  $("prev").addEventListener("click", e => { e.stopPropagation(); go(step - 1); });
+  document.addEventListener("keydown", e => {
+    if (["ArrowRight", " ", "Enter", "PageDown"].includes(e.key)) { e.preventDefault(); go(step + 1); }
+    else if (["ArrowLeft", "PageUp", "Backspace"].includes(e.key)) { e.preventDefault(); go(step - 1); }
+    else if (e.key === "r" || e.key === "R" || e.key === "Home") { step = 0; render(0, false); }
+  });
+  mq.addEventListener("change", () => { if (typeof onLayout === "function") onLayout(); render(step, false); });
+  let rz = 0;
+  window.addEventListener("resize", () => { clearTimeout(rz); rz = setTimeout(() => { if (flyers.length) render(step, false); }, 150); });
+
+  if (typeof onLayout === "function") onLayout();
+  render(0, false);
+})();
+</script>
